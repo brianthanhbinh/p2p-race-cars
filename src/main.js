@@ -288,7 +288,7 @@ function resolveFenceCollision(position,u){
 }
 function drive(dt){
  if(!car||!["solo","network","host"].includes(mode))return;
- if(mode!=="solo"&&roomPhase!=="racing"){driveLobby(dt);return;}
+ if(mode!=="solo"&&(roomPhase!=="racing"||car.userData.raceFinished)){driveLobby(dt);return;}
  if(mode!=="solo"&&car.userData.raceFinished)return;
  const u=car.userData,forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight;
  const n=nearest(car.position),steer=(left?1:0)-(right?1:0);
