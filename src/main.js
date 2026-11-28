@@ -76,6 +76,33 @@ function makeTrack(s){
  for(const arr of [left,right]){
   trackGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([...arr,arr[0]]),N*2,.22,7,false),edgeMat));
  }
+ // Safety fences follow the outside edge of sharper turns.
+ const fencePostMat=new THREE.MeshStandardMaterial({color:0xe8edf2,metalness:.3,roughness:.55});
+ const fenceRailMat=new THREE.MeshStandardMaterial({color:0xffbd45,metalness:.25,roughness:.45});
+ for(let i=0;i<N;i++){
+  const prev=points[i].clone().sub(points[(i-1+N)%N]).setY(0).normalize();
+  const next=points[(i+1)%N].clone().sub(points[i]).setY(0).normalize();
+  const cross=prev.z*next.x-prev.x*next.z;
+  const turn=Math.abs(Math.atan2(cross,THREE.MathUtils.clamp(prev.dot(next),-1,1)));
+  if(turn<.014)continue;
+  const p=points[i],following=points[(i+1)%N];
+  const tangent=following.clone().sub(p).setY(0),length=tangent.length();
+  if(length<.01)continue;
+  tangent.normalize();
+  const side=new THREE.Vector3(-tangent.z,0,tangent.x).multiplyScalar(cross>=0?1:-1);
+  const a=p.clone().addScaledVector(side,W/2+.85);
+  const b=following.clone().addScaledVector(side,W/2+.85);
+  const mid=a.clone().add(b).multiplyScalar(.5);
+  const yaw=Math.atan2(b.x-a.x,b.z-a.z);
+  if(i%3===0){
+   const post=new THREE.Mesh(new THREE.BoxGeometry(.28,1.75,.28),fencePostMat);
+   post.position.set(a.x,a.y+.82,a.z);post.castShadow=true;trackGroup.add(post);
+  }
+  for(const height of [.72,1.48]){
+   const rail=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,length+.18),fenceRailMat);
+   rail.position.set(mid.x,mid.y+height,mid.z);rail.rotation.y=yaw;rail.castShadow=true;trackGroup.add(rail);
+  }
+ }
  // Repeated supports make the height of the track obvious from a distance.
  const supportMat=new THREE.MeshStandardMaterial({color:0x667786,metalness:.35,roughness:.55});
  for(let i=0;i<N;i+=12){
