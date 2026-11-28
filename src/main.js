@@ -113,7 +113,7 @@ function makeTrack(s){
  const beam=new THREE.Mesh(new THREE.BoxGeometry(W+1, .6,.6),gold);beam.position.y=6;gate.add(beam);
 }function makeCar(name,color){const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.2,roughness:.4}),glass=new THREE.MeshStandardMaterial({color:0x213e55,metalness:.25,roughness:.2}),rubber=new THREE.MeshStandardMaterial({color:0x17191d});const body=new THREE.Mesh(new THREE.BoxGeometry(2.15,.7,4),paint);body.position.y=.78;body.castShadow=true;g.add(body);const cab=new THREE.Mesh(new THREE.BoxGeometry(1.55,.72,1.9),glass);cab.position.set(0,1.45,-.25);g.add(cab);for(const x of [-1.12,1.12])for(const z of [-1.25,1.25]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.28,12),rubber);w.rotation.z=Math.PI/2;w.position.set(x,.48,z);g.add(w)}scene.add(g);g.userData={name,speed:0,heading:0,progress:0};return g}
 function nearest(p){let d=Infinity,index=0;for(let i=0;i<N;i++){const dx=p.x-points[i].x,dz=p.z-points[i].z,x=dx*dx+dz*dz;if(x<d){d=x;index=i}}return {distance:Math.sqrt(d),index,point:points[index]}}
-function place(c,lane=0){const p=points[0],t=points[1].clone().sub(p).normalize(),side=new THREE.Vector3(-t.z,0,t.x);c.position.copy(p).addScaledVector(side,lane);c.position.y=p.y+.15;c.rotation.y=Math.atan2(t.x,t.z);c.userData.heading=c.rotation.y;c.userData.speed=0}
+function place(c,lane=0){const p=points[0],t=points[1].clone().sub(p).normalize(),side=new THREE.Vector3(-t.z,0,t.x);c.position.copy(p).addScaledVector(side,lane);c.position.y=p.y-.06;c.rotation.y=Math.atan2(t.x,t.z);c.userData.heading=c.rotation.y;c.userData.speed=0}
 function setup(seedValue,network=false){makeTrack(seedValue);for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car)scene.remove(car);car=makeCar($("name").value.trim()||"Racer",0xffbd32);place(car,-2);lap=0;lastIndex=0;raceClock=0;done=false;mode=network?"network":"solo";$("menu").hidden=true;$("result").hidden=true;$("lap").textContent="LAP 1 / 3";$("net").textContent=network?(mode==="host"?"Hosting":"P2P connected"):"Solo race"}
 function startSolo(){mode="solo";setup(Math.floor(Math.random()*0xffffffff),false);for(let i=0;i<3;i++){const ai=makeCar(["Comet","Drift","Turbo"][i],[0x45a5ff,0xf16b73,0x80d88b][i]);place(ai,(i+1)*2);ai.userData.ai=true;remotes.set("ai"+i,{mesh:ai,ai:true})}}
 function drive(dt){
@@ -141,7 +141,7 @@ function drive(dt){
  car.position.z+=Math.cos(u.heading)*u.speed*dt;
  const track=nearest(car.position);
  if(track.distance>W*.58)u.speed*=Math.pow(.965,dt*60);
- if(track.distance>W*.82){u.falling=true;u.fallVelocity=-1.5;car.position.y=track.point.y+.15;}
+ if(track.distance>W*.5-1.0){u.falling=true;u.fallVelocity=-1.5;car.position.y=track.point.y-.06;}
  else car.position.y=track.point.y+.15;
  if(!u.falling){
   if(u.obstacleCooldown===0){for(const h of hazards){if(car.position.distanceToSquared(h.position)<(h.radius+1.35)*(h.radius+1.35)){u.speed*=.48;u.obstacleCooldown=.75;break}}}
@@ -153,7 +153,7 @@ function drive(dt){
  lastIndex=track.index;$("speed").textContent=Math.round(Math.abs(u.speed)*3.6);
  if(lap>=LAPS&&!done){done=true;$("resultText").textContent="Finished in "+raceClock.toFixed(1)+" seconds.";$("result").hidden=false}
 }
-function aiDrive(dt){for(const {mesh:c,ai} of remotes.values()){if(!ai)continue;const n=nearest(c.position),target=points[(n.index+8)%N],u=c.userData,desired=Math.atan2(target.x-c.position.x,target.z-c.position.z),diff=Math.atan2(Math.sin(desired-u.heading),Math.cos(desired-u.heading));u.heading+=THREE.MathUtils.clamp(diff,-2*dt,2*dt);u.speed=THREE.MathUtils.lerp(u.speed,25,dt*.8);c.position.x+=Math.sin(u.heading)*u.speed*dt;c.position.z+=Math.cos(u.heading)*u.speed*dt;c.position.y=n.point.y+.15;c.rotation.y=u.heading}}
+function aiDrive(dt){for(const {mesh:c,ai} of remotes.values()){if(!ai)continue;const n=nearest(c.position),target=points[(n.index+8)%N],u=c.userData,desired=Math.atan2(target.x-c.position.x,target.z-c.position.z),diff=Math.atan2(Math.sin(desired-u.heading),Math.cos(desired-u.heading));u.heading+=THREE.MathUtils.clamp(diff,-2*dt,2*dt);u.speed=THREE.MathUtils.lerp(u.speed,25,dt*.8);c.position.x+=Math.sin(u.heading)*u.speed*dt;c.position.z+=Math.cos(u.heading)*u.speed*dt;c.position.y=n.point.y-.06;c.rotation.y=u.heading}}
 function follow(dt){if(!car)return;const h=car.userData.heading,offset=new THREE.Vector3(-Math.sin(h)*10,6.2,-Math.cos(h)*10),goal=car.position.clone().add(offset);camera.position.lerp(goal,1-Math.pow(.001,dt));camera.lookAt(car.position.clone().add(new THREE.Vector3(Math.sin(h)*5,1.5,Math.cos(h)*5)))}
 function myState(){return {id:peer?.id||"host",name:car.userData.name,x:car.position.x,y:car.position.y,z:car.position.z,h:car.rotation.y}}
 function applyStates(list){for(const p of list){if(p.id===peer?.id)continue;let r=remotes.get(p.id);if(!r){const mesh=makeCar(p.name||"Racer",0x42a5ff);r={mesh,ai:false};remotes.set(p.id,r)}r.mesh.position.set(p.x,p.y,p.z);r.mesh.rotation.y=p.h}}
