@@ -498,7 +498,6 @@ function joinGame(){
       $("roomCode").hidden=false;$("roomCode").textContent="ROOM CODE · SHARE WITH FRIENDS "+code;
       $("net").textContent="Room recovered · hosting "+code;
      });
-     attemptPeer.on("connection",accept);
      attemptPeer.on("error",error=>{
       if(finished)return;
       console.warn("[Random Rush P2P] room recovery attempt",error);
