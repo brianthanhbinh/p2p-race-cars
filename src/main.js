@@ -60,8 +60,8 @@ function makeTrack(s){
  const count=37,controls=[];let routeZ=0;
  for(let i=0;i<count;i++){
   if(i>0)routeZ+=52+rand()*9;
-  const routeX=Math.sin(i*.49)*82+
-  const bendX=THREE.MathUtils.clamp(routeX+Math.sin(i*.19)*31+(rand()-.5)*8,-125,125);
+  const routeX=Math.sin(i*.49)*82+Math.sin(i*.19)*31+(rand()-.5)*8;
+  const bendX=THREE.MathUtils.clamp(routeX,-125,125);
   const y=31+Math.sin(i*.67)*17+Math.sin(i*.29)*9+(rand()-.5)*3;
   controls.push(new THREE.Vector3(bendX,y,routeZ));
  }
