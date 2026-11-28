@@ -11,7 +11,7 @@ const keys={};window.addEventListener("keydown",e=>{keys[e.code]=true;keys[e.key
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 let points=[],trackGroup=null,car=null,remotes=new Map(),peer=null,hostConn=null,links=[],mode="menu",seed=0,lap=0,lastIndex=0,raceClock=0,done=false,netClock=0,remoteId=0;
 const N=720,W=30,LAPS=3;
-let hazards=[],speedPads=[],mudPatches=[];
+let hazards=[],speedPads=[],mudPatches=[],fenceSegments=[];
 let smokeParticles=[],smokeClock=0;
 
 const LEADERBOARD_KEY="random-rush-leaderboard-v1";
@@ -51,7 +51,7 @@ function rng(s){return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 function makeTrack(s){
  seed=s>>>0;const rand=rng(seed);
  if(trackGroup)scene.remove(trackGroup);
- trackGroup=new THREE.Group();scene.add(trackGroup);points=[];hazards=[];speedPads=[];mudPatches=[];
+ trackGroup=new THREE.Group();scene.add(trackGroup);points=[];hazards=[];speedPads=[];mudPatches=[];fenceSegments=[];
  // A fresh set of irregularly spaced, elevated waypoints creates a long, winding loop.
  const count=17+Math.floor(rand()*8),controls=[];
  const spin=rand()*Math.PI*2;
@@ -92,6 +92,7 @@ function makeTrack(s){
   const side=new THREE.Vector3(-tangent.z,0,tangent.x).multiplyScalar(cross>=0?1:-1);
   const a=p.clone().addScaledVector(side,W/2+.85);
   const b=following.clone().addScaledVector(side,W/2+.85);
+  fenceSegments.push({a:a.clone(),b:b.clone()});
   const mid=a.clone().add(b).multiplyScalar(.5);
   const yaw=Math.atan2(b.x-a.x,b.z-a.z);
   if(i%3===0){
@@ -215,6 +216,22 @@ function updateSmoke(dt){
   if(u.life<=0){scene.remove(p);p.geometry.dispose();p.material.dispose();smokeParticles.splice(i,1)}
  }
 }
+function resolveFenceCollision(position,u){
+ for(const fence of fenceSegments){
+  const ax=fence.a.x,az=fence.a.z,bx=fence.b.x,bz=fence.b.z;
+  const dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz;
+  if(len2<.0001)continue;
+  const t=THREE.MathUtils.clamp(((position.x-ax)*dx+(position.z-az)*dz)/len2,0,1);
+  const qx=ax+dx*t,qz=az+dz*t,ox=position.x-qx,oz=position.z-qz;
+  const limit=1.5;
+  if(ox*ox+oz*oz<limit*limit){
+   const track=nearest(position),ix=track.point.x-qx,iz=track.point.z-qz,il=Math.hypot(ix,iz)||1;
+   position.x=qx+ix/il*limit;
+   position.z=qz+iz/il*limit;
+   if(u.speed>0)u.speed*=.35;
+  }
+ }
+}
 function drive(dt){
  if(!car||!["solo","network","host"].includes(mode))return;
  const u=car.userData,forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight;
@@ -271,6 +288,7 @@ function drive(dt){
  u.heading+=steer*(2.2+upgradeStat("handling")*.22)*THREE.MathUtils.clamp(Math.abs(u.speed)/18,.12,1)*dt*Math.sign(u.speed||1);
  car.position.x+=Math.sin(u.heading)*u.speed*dt;
  car.position.z+=Math.cos(u.heading)*u.speed*dt;
+ resolveFenceCollision(car.position,u);
  const track=nearest(car.position);
  if(track.distance>W*.5-.5)u.speed*=Math.pow(.965,dt*60);
  if(track.distance>W*.5+1.2){u.falling=true;u.rocketFlying=false;u.rocketVelocity=-1.5;car.position.y=track.point.y-.06;}
