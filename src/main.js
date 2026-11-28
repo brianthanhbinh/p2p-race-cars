@@ -190,7 +190,7 @@ function drive(dt){
  u.dashWasDown=dashDown;
  u.glideEnergy=THREE.MathUtils.clamp(u.glideEnergy??100,0,100);
  if(u.dashSmokeTimer>0){u.dashSmokeTimer-=dt;smokeClock+=dt;if(smokeClock>.035){spawnDashSmoke();smokeClock=0}}
- const rocketDown=!!keys.Digit1;
+ const rocketDown=!!(keys.Digit1||keys.Numpad1);
  if(rocketDown&&u.rocketFuel>0&&!u.rocketFlying){
   u.rocketFlying=true;u.falling=false;u.rocketVelocity=Math.max(u.rocketVelocity||0,8);
  }
