@@ -24,7 +24,7 @@ const UPGRADE_TYPES=[
  {id:"engine",name:"Engine",desc:"Raises your maximum speed",base:120},
  {id:"accel",name:"Acceleration",desc:"Reach top speed faster",base:100},
  {id:"handling",name:"Handling",desc:"Turn more sharply",base:110},
- {id:"dash",name:"Dash",desc:"Stronger Q dash and shorter cooldown",base:140},
+ {id:"dash",name:"Dash",desc:"Adds one extra Q dash charge per level",base:140},
  {id:"rocket",name:"Rocket Tank",desc:"More fuel for your one-use rocket boost",base:180},
  {id:"tires",name:"All-terrain Tires",desc:"Less slowdown on muddy patches",base:130},
  {id:"armor",name:"Reinforced Bumper",desc:"Reduce speed lost when hitting obstacles",base:150}
@@ -228,15 +228,15 @@ function nearest(p){
  return {distance:Math.sqrt(best),index:bestIndex,point:bestPoint}
 }
 function place(c,lane=0){const p=points[0],t=points[1].clone().sub(p).normalize(),side=new THREE.Vector3(-t.z,0,t.x);c.position.copy(p).addScaledVector(side,lane);c.position.y=p.y-.06;c.rotation.y=Math.atan2(t.x,t.z);c.userData.heading=c.rotation.y;c.userData.speed=0}
-function setup(seedValue,network=false){makeTrack(seedValue);for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car)scene.remove(car);$("roomCode").hidden=true;car=makeCar($("name").value.trim()||"Racer",0xffbd32);place(car,-2);car.userData.glideEnergy=100;car.userData.rocketFuel=100+upgradeStat("rocket")*20;car.userData.rocketVelocity=0;car.userData.rocketFlying=false;car.userData.dashCooldown=0;lap=0;lastIndex=0;raceClock=0;done=false;mode=network?"network":"solo";$("menu").hidden=true;$("result").hidden=true;$("lap").textContent="LONG TRACK";$("net").textContent=network?(mode==="host"?"Hosting":"P2P connected"):"Solo race"}
+function setup(seedValue,network=false){makeTrack(seedValue);for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car)scene.remove(car);$("roomCode").hidden=true;car=makeCar($("name").value.trim()||"Racer",0xffbd32);place(car,-2);car.userData.glideEnergy=100;car.userData.rocketFuel=45+upgradeStat("rocket")*12;car.userData.rocketVelocity=0;car.userData.rocketFlying=false;car.userData.dashMaxCharges=1+upgradeStat("dash");car.userData.dashCharges=car.userData.dashMaxCharges;car.userData.dashCooldown=0;lap=0;lastIndex=0;raceClock=0;done=false;mode=network?"network":"solo";$("menu").hidden=true;$("result").hidden=true;$("lap").textContent="LONG TRACK";$("net").textContent=network?(mode==="host"?"Hosting":"P2P connected"):"Solo race"}
 function startSolo(){mode="solo";setup(Math.floor(Math.random()*0xffffffff),false);for(let i=0;i<3;i++){const ai=makeCar(["Comet","Drift","Turbo"][i],[0x45a5ff,0xf16b73,0x80d88b][i]);place(ai,(i+1)*2);ai.userData.ai=true;remotes.set("ai"+i,{mesh:ai,ai:true})}}
 function updateAbilityBars(u){
- const dashMax=1.6-upgradeStat("dash")*.18,dashReady=1-THREE.MathUtils.clamp((u.dashCooldown||0)/dashMax,0,1);
- $("dashFill").style.width=(dashReady*100)+"%";$("dashStatus").textContent=(u.dashCooldown||0)<=0?"READY":"RECHARGING";
+ const dashMax=u.dashMaxCharges||1,dashCharges=THREE.MathUtils.clamp(u.dashCharges??dashMax,0,dashMax),dashReady=dashCharges/dashMax;
+ $("dashFill").style.width=(dashReady*100)+"%";$("dashStatus").textContent=dashCharges+"/"+dashMax+" CHARGES";
  const glide=THREE.MathUtils.clamp(u.glideEnergy??100,0,100);
  $("glideFill").style.width=glide+"%";$("glideStatus").textContent=Math.round(glide)+"%";
  $("glideFill").classList.toggle("empty",glide<1);
- const rocket=THREE.MathUtils.clamp((u.rocketFuel??100)/(100+upgradeStat("rocket")*20)*100,0,100);
+ const rocket=THREE.MathUtils.clamp((u.rocketFuel??45)/(45+upgradeStat("rocket")*12)*100,0,100);
  $("rocketFill").style.width=rocket+"%";$("rocketStatus").textContent=Math.round(rocket)+"%";
  $("rocketFill").classList.toggle("empty",rocket<1);
 }
@@ -281,9 +281,11 @@ function drive(dt){
  const n=nearest(car.position),steer=(left?1:0)-(right?1:0);
  u.obstacleCooldown=Math.max(0,(u.obstacleCooldown||0)-dt);
  u.padCooldown=Math.max(0,(u.padCooldown||0)-dt);
- u.dashCooldown=Math.max(0,(u.dashCooldown||0)-dt);
+ u.dashMaxCharges=1+upgradeStat("dash");u.dashCharges=THREE.MathUtils.clamp(u.dashCharges??u.dashMaxCharges,0,u.dashMaxCharges);
+ if(u.dashCharges<u.dashMaxCharges){u.dashCooldown=Math.max(0,(u.dashCooldown||0)-dt);if(u.dashCooldown<=0){u.dashCharges++;if(u.dashCharges<u.dashMaxCharges)u.dashCooldown=2.4;}}
+ else u.dashCooldown=0;
  const dashDown=!!keys.KeyQ;
- if(dashDown&&!u.dashWasDown&&u.dashCooldown<=0){u.speed=Math.min(100+upgradeStat("engine")*6,u.speed+34+upgradeStat("dash")*7);u.dashCooldown=1.6-upgradeStat("dash")*.18;u.dashSmokeTimer=.62;}
+ if(dashDown&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed=Math.min(100+upgradeStat("engine")*6,u.speed+34);if(u.dashCharges<u.dashMaxCharges&&u.dashCooldown<=0)u.dashCooldown=2.4;u.dashSmokeTimer=.62;}
  u.dashWasDown=dashDown;
  u.glideEnergy=THREE.MathUtils.clamp(u.glideEnergy??100,0,100);
  if(u.dashSmokeTimer>0){u.dashSmokeTimer-=dt;smokeClock+=dt;if(smokeClock>.035){spawnDashSmoke();smokeClock=0}}
