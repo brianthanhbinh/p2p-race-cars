@@ -87,7 +87,7 @@ function makeTrack(s){
    if(Math.abs(oldY-priorY)<18){
     const lift=priorY+18-oldY;
     for(let k=Math.max(0,i-2);k<=Math.min(controls.length-1,i+3);k++){
-     const weight=k===i||k===i+1?1:(k===i-1||k===i+2?.55:.2);
+     const weight=(k===i||k===i+1)?1:((k===i-1||k===i+2)?0.55:0.2);
      controls[k].y=THREE.MathUtils.clamp(controls[k].y+lift*weight,12,120);
     }
    }
