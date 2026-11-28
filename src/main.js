@@ -459,35 +459,6 @@ function joinGame(){
  peer.on("disconnected",id=>{console.warn("[Random Rush P2P] signaling disconnected", {id, timedOut:!connected, stage, peerDestroyed:peer?.destroyed});if(!connected&&peer&&!peer.destroyed&&reconnectAttempts<3){reconnectAttempts++;connectStarted=false;try{hostConn?.close()}catch{}hostConn=null;$("net").textContent="Signaling lost · reconnecting ("+reconnectAttempts+"/3)…";console.warn("[Random Rush P2P] attempting signaling reconnect",reconnectAttempts);try{peer.reconnect()}catch(e){console.error("[Random Rush P2P] signaling reconnect failed",e)}}else if(!connected){$("net").textContent="Signaling server disconnected"}});
  peer.on("error",e=>{clearTimeout(timeout);$("net").textContent="PeerJS error: "+(e.type||e.message||"unknown");console.error("[Random Rush P2P] peer error",e)});
 }
-async function runP2PSelfTest(role){
- const status=$("selfTestStatus"),hostId="rr-selftest-"+Math.random().toString(36).slice(2,12);
- const peers=[];let finished=false,timer;
- const cleanup=()=>{clearTimeout(timer);for(const p of peers){try{p.destroy()}catch{}}};
- status.textContent=(role==="host"?"Hosting":"Joining")+" self-test running…";
- $("hostSelfTest").disabled=$("joinSelfTest").disabled=true;
- const finish=(ok,message)=>{if(finished)return;finished=true;cleanup();$("hostSelfTest").disabled=$("joinSelfTest").disabled=false;status.textContent=(ok?"PASS · ":"FAIL · ")+message;console[ok?"info":"error"]("[Random Rush P2P] "+role+" self-test",message)};
- timer=setTimeout(()=>finish(false,"Timed out. PeerJS signaling or WebRTC may be blocked."),20000);
- if(typeof Peer!=="function"){finish(false,"PeerJS did not load.");return}
- const host=new Peer(hostId,{debug:2,config:P2P_ICE_CONFIG});peers.push(host);
- let client,channelOpened=false;
- host.on("error",e=>finish(false,"Host-side error: "+(e.type||e.message||"unknown")));
- host.on("open",()=>{
-  client=new Peer({debug:2,config:P2P_ICE_CONFIG});peers.push(client);
-  client.on("error",e=>finish(false,"Join-side error: "+(e.type||e.message||"unknown")));
-  client.on("open",()=>{
-   const conn=client.connect(hostId,{reliable:true});
-   conn.on("open",()=>{channelOpened=true;conn.send({type:"self-test-ping",role})});
-   conn.on("data",msg=>{if(msg?.type==="self-test-pong")finish(true,role==="host"?"Your browser accepted an incoming connection and exchanged data.":"Your browser connected to a host and exchanged data.")});
-   conn.on("error",e=>finish(false,"Data channel error: "+(e.type||e.message||"unknown")));
-   conn.on("close",()=>{if(!finished)finish(false,"Data channel closed before the test completed.")});
-  });
- });
- host.on("connection",conn=>{
-  conn.on("open",()=>{});
-  conn.on("data",msg=>{if(msg?.type==="self-test-ping"){conn.send({type:"self-test-pong"});if(role==="host"&&!channelOpened)channelOpened=true}});
-  conn.on("error",e=>finish(false,"Incoming connection error: "+(e.type||e.message||"unknown")));
- });
-}
 renderLeaderboard();renderGarage();
 let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.04);last=now;if(car&&["solo","network","host"].includes(mode)){if(mode==="solo"||roomPhase==="racing")raceClock+=dt;drive(dt);if(mode==="solo"){aiDrive(dt);resolveCarCollisions()}if(mode==="network"){netClock+=dt;if(netClock>.05){sendToHost();netClock=0}}if(mode==="host"){netClock+=dt;if(netClock>.05){updateMultiplayerRace();resolveCarCollisions();broadcast();netClock=0}}follow(dt)}updateSmoke(dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
-$("solo").onclick=startSolo;$("host").onclick=hostGame;$("join").onclick=joinGame;$("hostSelfTest").onclick=()=>runP2PSelfTest("host");$("joinSelfTest").onclick=()=>runP2PSelfTest("join");$("again").onclick=()=>{if(mode==="host")startMultiplayerRace();else startSolo()};$("hostStart").onclick=startMultiplayerRace;$("spectateNext").onclick=()=>{spectatorIndex++};$("chatSend").onclick=sendChat;$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendChat()}});$("leaveSession").onclick=leaveSession;
+$("solo").onclick=startSolo;$("host").onclick=hostGame;$("join").onclick=joinGame;$("again").onclick=()=>{if(mode==="host")startMultiplayerRace();else startSolo()};$("hostStart").onclick=startMultiplayerRace;$("spectateNext").onclick=()=>{spectatorIndex++};$("chatSend").onclick=sendChat;$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendChat()}});$("leaveSession").onclick=leaveSession;
