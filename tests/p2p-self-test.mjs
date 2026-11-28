@@ -41,7 +41,7 @@ try{
     null,{timeout:30000}
   )));
 
-  const room="rrci"+Date.now().toString(36);
+  const room=("rrci"+Date.now().toString(36)).toUpperCase();
   await host.locator("#hostId").fill(room);
   await host.locator("#host").click();
   try{
