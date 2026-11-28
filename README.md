@@ -4,19 +4,23 @@ A 3D browser arcade racer with procedural tracks, solo AI, and browser-to-browse
 
 ## Run locally
 
-1. Install Node.js.
-2. Run `npm install`.
-3. Run `npm start` to start the WebSocket signaling service on port 3001.
-4. In another terminal, run `python -m http.server 8000` from the repository root.
-5. Open `http://localhost:8000`.
+Open the project with a local static web server, for example:
 
-For local play, edit `signal-config.js` and set the URL to `ws://localhost:3001`.
+```bash
+python -m http.server 8000
+```
 
-## Multiplayer deployment
+Then visit http://localhost:8000.
 
-The game remains a static site. Deploy the repository's signaling service separately on Render using the included `render.yaml` blueprint. The default browser endpoint is `wss://random-rush-signaling.onrender.com`; if Render assigns a different hostname, set `window.RANDOM_RUSH_SIGNAL_URL` to that service's `wss://...` URL in a small config script before `src/main.js`.
+## Multiplayer
 
-The signaling service only exchanges WebRTC offers, answers, and ICE candidates. Car state, chat, and race messages travel directly between browsers over WebRTC data channels. STUN is configured; some restrictive networks may still require a TURN relay service.
+Multiplayer uses PeerJS and its public cloud signaling service. No separate Node.js signaling server or Render deployment is required.
+
+- Host: choose a room ID or leave it blank for a generated code, then click **Host P2P**.
+- Join: enter the host's room code and click **Join room**.
+- Keep the host's browser open while playing.
+
+PeerJS handles signaling; the game sends race data directly over WebRTC data connections. Some restrictive networks may still block direct peer connections.
 
 ## Controls
 
