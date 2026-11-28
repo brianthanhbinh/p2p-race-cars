@@ -7,7 +7,7 @@ const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,700);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;$("game").appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe4f7ff,0x4e6848,2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-60,90,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.MeshStandardMaterial({color:0x64a96b}));floor.rotation.x=-Math.PI/2;floor.position.y=-1;floor.receiveShadow=true;scene.add(floor);
-const keys={};addEventListener("keydown",e=>{keys[e.code]=true;keys[e.key]=true;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","Digit1","Numpad1"].includes(e.code)||e.key==="1")e.preventDefault();if(e.code==="KeyR"&&mode==="solo")startSolo()});addEventListener("keyup",e=>{keys[e.code]=false;keys[e.key]=false});
+const keys={};window.addEventListener("keydown",e=>{keys[e.code]=true;keys[e.key]=true;if(e.code==="Digit1"||e.code==="Numpad1"||e.key==="1"||e.which===49)keys.Rocket1=true;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","Digit1","Numpad1"].includes(e.code)||e.key==="1"||e.which===49)e.preventDefault();if(e.code==="KeyR"&&mode==="solo")startSolo()});window.addEventListener("keyup",e=>{keys[e.code]=false;keys[e.key]=false;if(e.code==="Digit1"||e.code==="Numpad1"||e.key==="1"||e.which===49)keys.Rocket1=false});window.addEventListener("blur",()=>{keys.Rocket1=false});
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 let points=[],trackGroup=null,car=null,remotes=new Map(),peer=null,hostConn=null,links=[],mode="menu",seed=0,lap=0,lastIndex=0,raceClock=0,done=false,netClock=0,remoteId=0;
 const N=720,W=30,LAPS=3;
@@ -227,7 +227,7 @@ function drive(dt){
  u.dashWasDown=dashDown;
  u.glideEnergy=THREE.MathUtils.clamp(u.glideEnergy??100,0,100);
  if(u.dashSmokeTimer>0){u.dashSmokeTimer-=dt;smokeClock+=dt;if(smokeClock>.035){spawnDashSmoke();smokeClock=0}}
- const rocketDown=!!(keys.Digit1||keys.Numpad1||keys["1"]);
+ const rocketDown=!!(keys.Rocket1||keys.Digit1||keys.Numpad1||keys["1"]);
  if(rocketDown&&u.rocketFuel>0&&!u.rocketFlying){
   u.rocketFlying=true;u.falling=false;u.rocketVelocity=Math.max(u.rocketVelocity||0,18);
  }
