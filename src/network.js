@@ -22,6 +22,22 @@ class DataLink extends Emitter {
   close(){this.finish();}
 }
 
+class PendingLink extends Emitter {
+  constructor(peer){super();this.peer=peer;this.open=false;this.closed=false;this.real=null;this.pending=[];}
+  attach(real){
+    if(this.closed){real.close();return;}
+    this.real=real;
+    for(const type of ["open","data","close","error"])real.on(type,value=>{
+      if(type==="open")this.open=true;
+      if(type==="close"){this.open=false;this.closed=true;}
+      this.emit(type,value);
+    });
+    for(const value of this.pending.splice(0))real.send(value);
+  }
+  send(value){if(this.closed)return;if(this.real)this.real.send(value);else this.pending.push(value);}
+  close(){this.closed=true;this.open=false;this.real?.close();this.emit("close");}
+}
+
 export class SignalPeer extends Emitter {
   constructor(role, room=""){
     super(); this.role=role;this.room=room;this.id="rr-"+crypto.randomUUID().replaceAll("-","").slice(0,16);
@@ -64,7 +80,7 @@ export class SignalPeer extends Emitter {
       let link=this.links.get(from);
       if(link)return;
       const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});
-      pc.ondatachannel=e=>{link=new DataLink(from,pc,e.channel);this.links.set(from,link);link.on("close",()=>this.links.delete(from));};
+      pc.ondatachannel=e=>{link=new DataLink(from,pc,e.channel);this.links.set(from,link);this.pendingJoin?.attach(link);link.on("close",()=>this.links.delete(from));};
       pc.onicecandidate=e=>{if(e.candidate)this.sendSignal({type:"signal",to:from,payload:{kind:"ice",candidate:e.candidate}})};
       try{await pc.setRemoteDescription(payload.description);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);this.sendSignal({type:"signal",to:from,payload:{kind:"answer",description:pc.localDescription}});}
       catch(e){this.emit("error",e);}
@@ -78,21 +94,14 @@ export class SignalPeer extends Emitter {
   }
   connect(room){
     this.role="join";this.room=room;
-    const link=new DataLink("host",new RTCPeerConnection(),new RTCDataChannelShim());
-    // The real connection is created when the host's offer arrives.
-    this.waiting.set("host",link);
-    const originalEmit=link.emit.bind(link);
-    link.emit=(type,value)=>{originalEmit(type,value);if(type==="open"||type==="data"||type==="close"||type==="error"){}};
+    const proxy=new PendingLink("host");
     const attach=()=>{
       if(this.socket?.readyState===WebSocket.OPEN)this.sendSignal({type:"join",room,peer:this.id});
-      else setTimeout(attach,100);
+      else if(!this.destroyed)setTimeout(attach,100);
     };
     attach();
-    return {
-      peer:"host",get open(){return !!this._link?.open},_link:null,
-      on(type,fn){if(type==="open"||type==="data"||type==="close"||type==="error"){link.on(type,fn);if(type==="open"&&link.open)fn();}return this;},
-      send(value){link.send(value)},close(){link.close();}
-    };
+    this.pendingJoin=proxy;
+    return proxy;
   }
   destroy(){
     this.destroyed=true;
