@@ -50,7 +50,7 @@ function renderGarage(){
   garage.coins-=cost;garage.levels[item.id]++;saveGarage();renderGarage();
  }));
 }
-function rewardRace(){if(mode!=="solo")return;const reward=100;garage.coins+=reward;saveGarage();renderGarage()}
+function rewardRace(){if(mode!=="solo")return;const reward=50;garage.coins+=reward;saveGarage();renderGarage()}
 function upgradeStat(id){return garage.levels[id]||0}
 
 
@@ -326,7 +326,7 @@ function drive(dt){
   const previousY=car.position.y;
   car.position.y+=u.rocketVelocity*dt;
   const landing=nearest(car.position),roadY=landing.point.y-.06;
-  if(mode==="solo"&&landing.index>=N-12&&!done){done=true;rewardRace();recordFinish();$("resultText").textContent="You reached the finish! Time: "+raceClock.toFixed(1)+"s · +100 coins";$("result").hidden=false;}
+  if(mode==="solo"&&landing.index>=N-12&&!done){done=true;rewardRace();recordFinish();$("resultText").textContent="You reached the finish! Time: "+raceClock.toFixed(1)+"s · +50 coins";$("result").hidden=false;}
   const overRoad=landing.distance<W*.5-.5;
   const crossedRoad=previousY>=roadY-.5&&car.position.y<=roadY+1.5;
   const nearRoadSurface=car.position.y>=roadY-1.5&&car.position.y<=roadY+1.5;
@@ -360,7 +360,7 @@ function drive(dt){
  }
  car.rotation.y=u.heading;updateAbilityBars(u);
  lastIndex=track.index;$("speed").textContent=Math.round(Math.abs(u.speed)*3.6);
- if(mode==="solo"&&track.index>=N-12&&!done){done=true;rewardRace();recordFinish();$("resultText").textContent="You reached the finish! Time: "+raceClock.toFixed(1)+"s · +100 coins";$("result").hidden=false}
+ if(mode==="solo"&&track.index>=N-12&&!done){done=true;rewardRace();recordFinish();$("resultText").textContent="You reached the finish! Time: "+raceClock.toFixed(1)+"s · +50 coins";$("result").hidden=false}
 }
 function aiDrive(dt){for(const {mesh:c,ai} of remotes.values()){if(!ai)continue;const n=nearest(c.position),target=points[Math.min(N-1,n.index+8)],u=c.userData,desired=Math.atan2(target.x-c.position.x,target.z-c.position.z),diff=Math.atan2(Math.sin(desired-u.heading),Math.cos(desired-u.heading));u.heading+=THREE.MathUtils.clamp(diff,-2*dt,2*dt);u.speed=THREE.MathUtils.lerp(u.speed,25,dt*.8);c.position.x+=Math.sin(u.heading)*u.speed*dt;c.position.z+=Math.cos(u.heading)*u.speed*dt;c.position.y=n.point.y-.06;c.rotation.y=u.heading}}
 function follow(dt){if(!car)return;let target=car;if(mode!=="solo"&&(roomPhase!=="racing"||car.userData.raceFinished)){const targets=Array.from(remotes.values()).filter(r=>!r.ai&&!r.finished&&!r.waiting).map(r=>r.mesh);if(targets.length)target=targets[spectatorIndex%targets.length]}const h=target.userData.heading??target.rotation.y,offset=new THREE.Vector3(-Math.sin(h)*13,8,-Math.cos(h)*13),goal=target.position.clone().add(offset);camera.position.lerp(goal,1-Math.pow(.001,dt));camera.lookAt(target.position.clone().add(new THREE.Vector3(Math.sin(h)*5,1.5,Math.cos(h)*5)))}
