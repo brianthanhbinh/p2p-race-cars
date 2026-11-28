@@ -10,7 +10,7 @@ A 3D browser arcade racer with procedural tracks, solo AI, and browser-to-browse
 4. In another terminal, run `python -m http.server 8000` from the repository root.
 5. Open `http://localhost:8000`.
 
-For local play, set `window.RANDOM_RUSH_SIGNAL_URL = "ws://localhost:3001"` before loading `src/main.js` (or temporarily change the default in `src/network.js`).
+For local play, edit `signal-config.js` and set the URL to `ws://localhost:3001`.
 
 ## Multiplayer deployment
 
