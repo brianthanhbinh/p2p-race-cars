@@ -41,7 +41,7 @@ class PendingLink extends Emitter {
 export class SignalPeer extends Emitter {
   constructor(role, room=""){
     super(); this.role=role;this.room=room;this.id="rr-"+crypto.randomUUID().replaceAll("-","").slice(0,16);
-    this.socket=null;this.destroyed=false;this.links=new Map();this.waiting=new Map();this.ready=false;
+    this.socket=null;this.destroyed=false;this.links=new Map();this.waiting=new Map();this.ready=false;this.joinPc=null;this.pendingIce=[];
     this.connectSocket();
   }
   connectSocket(){
@@ -81,13 +81,15 @@ export class SignalPeer extends Emitter {
       let link=this.links.get(from);
       if(link)return;
       const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});
+      this.joinPc=pc;
       pc.ondatachannel=e=>{link=new DataLink(from,pc,e.channel);this.links.set(from,link);this.pendingJoin?.attach(link);link.on("close",()=>this.links.delete(from));};
       pc.onicecandidate=e=>{if(e.candidate)this.sendSignal({type:"signal",to:from,payload:{kind:"ice",candidate:e.candidate}})};
-      try{await pc.setRemoteDescription(payload.description);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);this.sendSignal({type:"signal",to:from,payload:{kind:"answer",description:pc.localDescription}});}
+      try{await pc.setRemoteDescription(payload.description);for(const candidate of this.pendingIce.splice(0))await pc.addIceCandidate(candidate);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);this.sendSignal({type:"signal",to:from,payload:{kind:"answer",description:pc.localDescription}});}
       catch(e){this.emit("error",e);}
       return;
     }
-    const link=this.links.get(from);if(!link)return;
+    if(this.role==="join"&&payload.kind==="ice"&&!this.joinPc){if(payload.candidate)this.pendingIce.push(payload.candidate);return;}
+    const link=this.links.get(from);if(!link){if(this.role==="join"&&payload.kind==="ice"&&this.joinPc){try{await this.joinPc.addIceCandidate(payload.candidate)}catch(e){console.warn(e)}}return;}
     try{
       if(payload.kind==="answer")await link.pc.setRemoteDescription(payload.description);
       if(payload.kind==="ice"&&payload.candidate)await link.pc.addIceCandidate(payload.candidate);
