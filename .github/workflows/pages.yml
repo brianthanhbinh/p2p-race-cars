@@ -28,3 +28,18 @@ jobs:
           retention-days: 1
       - id: deployment
         uses: actions/deploy-pages@v4
+  p2p-self-test:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Test real host and join connection
+        run: node tests/p2p-self-test.mjs
