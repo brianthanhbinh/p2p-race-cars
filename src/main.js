@@ -55,12 +55,15 @@ function makeTrack(s){
  seed=s>>>0;const rand=rng(seed);
  if(trackGroup)scene.remove(trackGroup);
  trackGroup=new THREE.Group();scene.add(trackGroup);points=[];hazards=[];speedPads=[];mudPatches=[];fenceSegments=[];
- // A long open route. Z always advances, so the track cannot cross or overlap itself.
- const count=31,controls=[];let routeX=0,routeZ=0;
+ // Long open roller-coaster route: broad S-bends plus hills and dips.
+ // Z always advances, preventing the road from crossing back over itself.
+ const count=37,controls=[];let routeZ=0;
  for(let i=0;i<count;i++){
-  if(i>0){routeX=THREE.MathUtils.clamp(routeX+(rand()-.5)*62,-115,115);routeZ+=62+rand()*12;}
-  const y=19+Math.sin(i*.48)*11+(rand()-.5)*5;
-  controls.push(new THREE.Vector3(routeX,y,routeZ));
+  if(i>0)routeZ+=52+rand()*9;
+  const routeX=Math.sin(i*.49)*82+
+  const bendX=THREE.MathUtils.clamp(routeX+Math.sin(i*.19)*31+(rand()-.5)*8,-125,125);
+  const y=31+Math.sin(i*.67)*17+Math.sin(i*.29)*9+(rand()-.5)*3;
+  controls.push(new THREE.Vector3(bendX,y,routeZ));
  }
  const curve=new THREE.CatmullRomCurve3(controls,false,"centripetal");
  for(let i=0;i<N;i++)points.push(curve.getPoint(i/(N-1)));
