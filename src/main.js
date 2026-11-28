@@ -7,7 +7,7 @@ const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,700);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;$("game").appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe4f7ff,0x4e6848,2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-60,90,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.MeshStandardMaterial({color:0x64a96b}));floor.rotation.x=-Math.PI/2;floor.position.y=-1;floor.receiveShadow=true;scene.add(floor);
-const keys={};addEventListener("keydown",e=>{keys[e.code]=true;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code))e.preventDefault();if(e.code==="KeyR"&&mode==="solo")startSolo()});addEventListener("keyup",e=>keys[e.code]=false);
+const keys={};addEventListener("keydown",e=>{keys[e.code]=true;keys[e.key]=true;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","Digit1","Numpad1"].includes(e.code)||e.key==="1")e.preventDefault();if(e.code==="KeyR"&&mode==="solo")startSolo()});addEventListener("keyup",e=>{keys[e.code]=false;keys[e.key]=false});
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 let points=[],trackGroup=null,car=null,remotes=new Map(),peer=null,hostConn=null,links=[],mode="menu",seed=0,lap=0,lastIndex=0,raceClock=0,done=false,netClock=0,remoteId=0;
 const N=720,W=30,LAPS=3;
@@ -147,7 +147,17 @@ function makeTrack(s){
  for(const x of [-W/2,W/2]){const post=new THREE.Mesh(new THREE.BoxGeometry(.5,6,.5),gold);post.position.set(x,3,0);gate.add(post)}
  const beam=new THREE.Mesh(new THREE.BoxGeometry(W+1, .6,.6),gold);beam.position.y=6;gate.add(beam);
 }function makeCar(name,color){const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.2,roughness:.4}),glass=new THREE.MeshStandardMaterial({color:0x213e55,metalness:.25,roughness:.2}),rubber=new THREE.MeshStandardMaterial({color:0x17191d});const body=new THREE.Mesh(new THREE.BoxGeometry(2.15,.7,4),paint);body.position.y=.78;body.castShadow=true;g.add(body);const cab=new THREE.Mesh(new THREE.BoxGeometry(1.55,.72,1.9),glass);cab.position.set(0,1.45,-.25);g.add(cab);for(const x of [-1.12,1.12])for(const z of [-1.25,1.25]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.28,12),rubber);w.rotation.z=Math.PI/2;w.position.set(x,.48,z);g.add(w)}scene.add(g);g.userData={name,speed:0,heading:0,progress:0};return g}
-function nearest(p){let d=Infinity,index=0;for(let i=0;i<N;i++){const dx=p.x-points[i].x,dz=p.z-points[i].z,x=dx*dx+dz*dz;if(x<d){d=x;index=i}}return {distance:Math.sqrt(d),index,point:points[index]}}
+function nearest(p){
+ let best=Infinity,bestIndex=0,bestPoint=points[0];
+ for(let i=0;i<N;i++){
+  const a=points[i],b=points[(i+1)%N],dx=b.x-a.x,dz=b.z-a.z;
+  const len=dx*dx+dz*dz;
+  const t=len?THREE.MathUtils.clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/len,0,1):0;
+  const x=a.x+dx*t,z=a.z+dz*t,ddx=p.x-x,ddz=p.z-z,d=ddx*ddx+ddz*ddz;
+  if(d<best){best=d;bestIndex=i;bestPoint=new THREE.Vector3(x,THREE.MathUtils.lerp(a.y,b.y,t),z)}
+ }
+ return {distance:Math.sqrt(best),index:bestIndex,point:bestPoint}
+}
 function place(c,lane=0){const p=points[0],t=points[1].clone().sub(p).normalize(),side=new THREE.Vector3(-t.z,0,t.x);c.position.copy(p).addScaledVector(side,lane);c.position.y=p.y-.06;c.rotation.y=Math.atan2(t.x,t.z);c.userData.heading=c.rotation.y;c.userData.speed=0}
 function setup(seedValue,network=false){makeTrack(seedValue);for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car)scene.remove(car);car=makeCar($("name").value.trim()||"Racer",0xffbd32);place(car,-2);car.userData.glideEnergy=100;car.userData.rocketFuel=100;car.userData.rocketVelocity=0;car.userData.rocketFlying=false;car.userData.dashCooldown=0;lap=0;lastIndex=0;raceClock=0;done=false;mode=network?"network":"solo";$("menu").hidden=true;$("result").hidden=true;$("lap").textContent="LAP 1 / 3";$("net").textContent=network?(mode==="host"?"Hosting":"P2P connected"):"Solo race"}
 function startSolo(){mode="solo";setup(Math.floor(Math.random()*0xffffffff),false);for(let i=0;i<3;i++){const ai=makeCar(["Comet","Drift","Turbo"][i],[0x45a5ff,0xf16b73,0x80d88b][i]);place(ai,(i+1)*2);ai.userData.ai=true;remotes.set("ai"+i,{mesh:ai,ai:true})}}
@@ -190,9 +200,9 @@ function drive(dt){
  u.dashWasDown=dashDown;
  u.glideEnergy=THREE.MathUtils.clamp(u.glideEnergy??100,0,100);
  if(u.dashSmokeTimer>0){u.dashSmokeTimer-=dt;smokeClock+=dt;if(smokeClock>.035){spawnDashSmoke();smokeClock=0}}
- const rocketDown=!!(keys.Digit1||keys.Numpad1);
+ const rocketDown=!!(keys.Digit1||keys.Numpad1||keys["1"]);
  if(rocketDown&&u.rocketFuel>0&&!u.rocketFlying){
-  u.rocketFlying=true;u.falling=false;u.rocketVelocity=Math.max(u.rocketVelocity||0,8);
+  u.rocketFlying=true;u.falling=false;u.rocketVelocity=Math.max(u.rocketVelocity||0,18);
  }
  if(u.falling||u.rocketFlying){
   // Preserve air momentum and give the player real steering/throttle control.
@@ -207,7 +217,7 @@ function drive(dt){
   if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-24*dt);
   else u.glideEnergy=Math.min(100,u.glideEnergy+10*dt);
   const thrust=rocketDown&&u.rocketFuel>0;
-  if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-34*dt);u.rocketFlying=true;u.rocketVelocity=Math.min(25,(u.rocketVelocity||0)+38*dt);}
+  if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-34*dt);u.rocketFlying=true;u.rocketVelocity=Math.min(36,(u.rocketVelocity||0)+70*dt);}
   else u.rocketVelocity=(u.rocketVelocity||0)-(gliding?1.8:24)*dt;
   if(gliding&&!thrust){u.speed*=Math.pow(.999,dt*60);u.rocketVelocity=Math.max(u.rocketVelocity,-5.5);}
   if(!thrust&&!gliding)u.rocketVelocity=Math.max(u.rocketVelocity,-32);
