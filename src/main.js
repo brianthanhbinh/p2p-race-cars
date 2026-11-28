@@ -55,15 +55,43 @@ function makeTrack(s){
  seed=s>>>0;const rand=rng(seed);
  if(trackGroup)scene.remove(trackGroup);
  trackGroup=new THREE.Group();scene.add(trackGroup);points=[];hazards=[];speedPads=[];mudPatches=[];fenceSegments=[];
- // Tight, pronounced S-bends with hills and dips.
- // The route keeps moving forward in Z, but swings much farther and more often in X.
- const count=47,controls=[];let routeZ=0;
+ // Fully randomized 3D route: sharp turns can loop back and cross earlier
+ // sections. Crossings are separated vertically so a car can pass underneath.
+ const count=48,controls=[];
+ let routeX=0,routeZ=0,heading=rand()*Math.PI*2,elevation=34;
  for(let i=0;i<count;i++){
-  if(i>0)routeZ+=42+rand()*7;
-  const routeX=Math.sin(i*.78)*112+Math.sin(i*.29)*34+Math.sin(i*1.43)*12+(rand()-.5)*7;
-  const bendX=THREE.MathUtils.clamp(routeX,-155,155);
-  const y=31+Math.sin(i*.67)*17+Math.sin(i*.29)*9+(rand()-.5)*3;
-  controls.push(new THREE.Vector3(bendX,y,routeZ));
+  if(i>0){
+   heading+=((rand()-.5)*2.25);
+   const step=43+rand()*22;
+   routeX+=Math.sin(heading)*step;
+   routeZ+=Math.cos(heading)*step;
+   elevation=THREE.MathUtils.clamp(elevation+(rand()-.5)*24,14,92);
+  }
+  controls.push(new THREE.Vector3(routeX,elevation,routeZ));
+ }
+ // Detect crossings between non-adjacent control segments in the XZ plane.
+ // Lift the later segment and its neighbours to guarantee at least 18 units
+ // of vertical clearance (the car is under 2 units tall).
+ for(let i=2;i<controls.length-1;i++){
+  const a=controls[i],b=controls[i+1];
+  for(let j=0;j<i-2;j++){
+   const c=controls[j],d=controls[j+1];
+   const rx=b.x-a.x,rz=b.z-a.z,sx=d.x-c.x,sz=d.z-c.z;
+   const den=rx*sz-rz*sx;
+   if(Math.abs(den)<.0001)continue;
+   const qx=c.x-a.x,qz=c.z-a.z;
+   const t=(qx*sz-qz*sx)/den,u=(qx*rz-qz*rx)/den;
+   if(t<=.04||t>=.96||u<=.04||u>=.96)continue;
+   const oldY=THREE.MathUtils.lerp(a.y,b.y,t);
+   const priorY=THREE.MathUtils.lerp(c.y,d.y,u);
+   if(Math.abs(oldY-priorY)<18){
+    const lift=priorY+18-oldY;
+    for(let k=Math.max(0,i-2);k<=Math.min(controls.length-1,i+3);k++){
+     const weight=k===i||k===i+1?1:(k===i-1||k===i+2?.55:.2);
+     controls[k].y=THREE.MathUtils.clamp(controls[k].y+lift*weight,12,120);
+    }
+   }
+  }
  }
  const curve=new THREE.CatmullRomCurve3(controls,false,"centripetal");
  for(let i=0;i<N;i++)points.push(curve.getPoint(i/(N-1)));
@@ -190,11 +218,12 @@ function makeTrack(s){
 function nearest(p){
  let best=Infinity,bestIndex=0,bestPoint=points[0];
  for(let i=0;i<N-1;i++){
-  const a=points[i],b=points[i+1],dx=b.x-a.x,dz=b.z-a.z;
-  const len=dx*dx+dz*dz;
-  const t=len?THREE.MathUtils.clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/len,0,1):0;
-  const x=a.x+dx*t,z=a.z+dz*t,ddx=p.x-x,ddz=p.z-z,d=ddx*ddx+ddz*ddz;
-  if(d<best){best=d;bestIndex=i;bestPoint=new THREE.Vector3(x,THREE.MathUtils.lerp(a.y,b.y,t),z)}
+  const a=points[i],b=points[i+1],dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
+  const len=dx*dx+dy*dy+dz*dz;
+  const t=len?THREE.MathUtils.clamp(((p.x-a.x)*dx+(p.y-a.y)*dy+(p.z-a.z)*dz)/len,0,1):0;
+  const x=a.x+dx*t,y=a.y+dy*t,z=a.z+dz*t;
+  const ox=p.x-x,oy=p.y-y,oz=p.z-z,d=ox*ox+oy*oy+oz*oz;
+  if(d<best){best=d;bestIndex=i;bestPoint=new THREE.Vector3(x,y,z)}
  }
  return {distance:Math.sqrt(best),index:bestIndex,point:bestPoint}
 }
@@ -234,7 +263,9 @@ function resolveFenceCollision(position,u){
   const dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz;
   if(len2<.0001)continue;
   const t=THREE.MathUtils.clamp(((position.x-ax)*dx+(position.z-az)*dz)/len2,0,1);
-  const qx=ax+dx*t,qz=az+dz*t,ox=position.x-qx,oz=position.z-qz;
+  const qx=ax+dx*t,qz=az+dz*t,qy=THREE.MathUtils.lerp(fence.a.y,fence.b.y,t);
+  if(Math.abs(position.y-qy)>4)continue;
+  const ox=position.x-qx,oz=position.z-qz;
   const limit=1.5;
   if(ox*ox+oz*oz<limit*limit){
    const track=nearest(position),ix=track.point.x-qx,iz=track.point.z-qz,il=Math.hypot(ix,iz)||1;
