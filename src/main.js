@@ -391,21 +391,30 @@ function joinGame(){
  if(peer)peer.destroy();
  if(hostConn){try{hostConn.close()}catch{}}
  hostConn=null;
- let connected=false;
+ let connected=false,stage="starting";
+ const showError=(prefix,e)=>{
+  const detail=[e?.type,e?.message].filter(Boolean).join(" · ")||"unknown error";
+  $("net").textContent=prefix+": "+detail;
+  console.error("[Random Rush P2P]",prefix,e);
+ };
  let timeout=setTimeout(()=>{
   if(!connected){
-   $("net").textContent="Connection timed out. The room may be behind a restrictive network.";
+   $("net").textContent="Timed out at: "+stage+". Check that the host is still online and both networks allow WebRTC.";
+   console.error("[Random Rush P2P] timeout at",stage);
    try{hostConn?.close()}catch{}
    try{peer?.destroy()}catch{}
   }
- },20000);
- $("net").textContent="Contacting room…";
- // Start signaling and the outgoing connection together. PeerJS queues the
- // request until its signaling socket is ready, avoiding an extra open-event wait.
- peer=new Peer({debug:2});
+ },25000);
+ $("net").textContent="Contacting signaling server…";
+ peer=new Peer({debug:3});
+ peer.on("open",id=>{stage="signaling connected; waiting for WebRTC";$("net").textContent="Signaling connected · contacting room…";console.info("[Random Rush P2P] signaling open",id)});
+ peer.on("disconnected",()=>{stage="signaling server disconnected";$("net").textContent="Signaling server disconnected";console.warn("[Random Rush P2P]",stage)});
+ peer.on("close",()=>console.warn("[Random Rush P2P] peer closed"));
  hostConn=peer.connect(code,{reliable:false});
  hostConn.on("open",()=>{
-  $("net").textContent="Room reached · negotiating direct connection…";
+  stage="data channel open; waiting for room initialization";
+  $("net").textContent="Room reached · joining…";
+  console.info("[Random Rush P2P] data channel open",code);
   hostConn.send({type:"hello",name:$("name").value});
  });
  hostConn.on("data",msg=>{
@@ -433,9 +442,9 @@ function joinGame(){
    $("lobbyStatus").textContent="You placed "+msg.place+(msg.place===1?"st":msg.place===2?"nd":"rd")+" · +"+msg.amount+" coins";
   }
  });
- hostConn.on("error",e=>{$("net").textContent="Room connection error: "+(e.type||"unknown")});
- hostConn.on("close",()=>{if(!connected){clearTimeout(timeout);$("net").textContent="Room closed before joining."}});
- peer.on("error",e=>{$("net").textContent="PeerJS error: "+e.type;clearTimeout(timeout)});
+ hostConn.on("error",e=>{clearTimeout(timeout);showError("Room connection failed",e)});
+ hostConn.on("close",()=>{if(!connected){clearTimeout(timeout);$("net").textContent="Room connection closed before initialization (stage: "+stage+").";console.warn("[Random Rush P2P] data connection closed",stage)}});
+ peer.on("error",e=>{clearTimeout(timeout);showError("PeerJS signaling failed",e)});
 }
 renderLeaderboard();renderGarage();
 let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.04);last=now;if(car&&["solo","network","host"].includes(mode)){if(mode==="solo"||roomPhase==="racing")raceClock+=dt;drive(dt);if(mode==="solo"){aiDrive(dt);resolveCarCollisions()}if(mode==="network"){netClock+=dt;if(netClock>.05){sendToHost();netClock=0}}if(mode==="host"){netClock+=dt;if(netClock>.05){updateMultiplayerRace();resolveCarCollisions();broadcast();netClock=0}}follow(dt)}updateSmoke(dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
