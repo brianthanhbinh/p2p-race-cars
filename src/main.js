@@ -418,9 +418,12 @@ function joinGame(){
  // then connect to the host's namespaced room ID.
  peer=new Peer({debug:1,config:P2P_ICE_CONFIG});
  peer.on("open",id=>{
+  // PeerJS can emit "open" again after reconnecting its signaling socket.
+  // Only create one data connection per signaling session.
+  if(connected||connectStarted)return;
+  connectStarted=true;
   stage="signaling open; contacting host";
   $("net").textContent="Signaling connected · contacting room…";
-  
   hostConn=peer.connect(code,{reliable:true});
   hostConn.on("open",()=>{
    stage="data channel open; waiting for room initialization";
@@ -454,7 +457,14 @@ function joinGame(){
    }
   });
   hostConn.on("error",e=>{clearTimeout(timeout);$("net").textContent="Room connection failed: "+(e.type||e.message||"unknown");console.error("[Random Rush P2P] connection error",e)});
-  hostConn.on("close",()=>{if(!connected){clearTimeout(timeout);$("net").textContent="Room closed before joining (stage: "+stage+").";}});
+  hostConn.on("close",()=>{
+   if(!connected){
+    clearTimeout(timeout);
+    $("net").textContent="Room closed before joining (stage: "+stage+").";
+   }else{
+    $("net").textContent="Connection to host closed";
+   }
+  });
  });
  peer.on("disconnected",id=>{if(!connected&&peer&&!peer.destroyed&&reconnectAttempts<3){reconnectAttempts++;connectStarted=false;try{hostConn?.close()}catch{}hostConn=null;$("net").textContent="Signaling lost · reconnecting ("+reconnectAttempts+"/3)…";try{peer.reconnect()}catch(e){}}else if(!connected){$("net").textContent="Signaling server disconnected"}});
  peer.on("error",e=>{clearTimeout(timeout);$("net").textContent="PeerJS error: "+(e.type||e.message||"unknown");console.error("[Random Rush P2P] peer error",e)});
