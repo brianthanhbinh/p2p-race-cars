@@ -61,6 +61,7 @@ export class SignalPeer extends Emitter {
     if(m.type==="ready"){this.ready=true;this.emit("open",this.id);return;}
     if(m.type==="error"){this.emit("error",Object.assign(new Error(m.message||"Signaling error"),{type:m.code||"server-error"}));return;}
     if(m.type==="peer-joined"&&this.role==="host"){this.acceptPeer(m.peer);return;}
+    if(m.type==="peer-left"&&this.role==="host"){this.links.get(m.peer)?.close();return;}
     if(m.type==="joined"&&this.role==="join"){this.room=m.room;return;}
     if(m.type==="host-left"){this.emit("error",Object.assign(new Error("Host left the room"),{type:"host-left"}));return;}
     if(m.type==="signal")this.handleSignal(m.from,m.payload);
