@@ -363,31 +363,81 @@ function drive(dt){
 }
 function aiDrive(dt){for(const {mesh:c,ai} of remotes.values()){if(!ai)continue;const n=nearest(c.position),target=points[Math.min(N-1,n.index+8)],u=c.userData,desired=Math.atan2(target.x-c.position.x,target.z-c.position.z),diff=Math.atan2(Math.sin(desired-u.heading),Math.cos(desired-u.heading));u.heading+=THREE.MathUtils.clamp(diff,-2*dt,2*dt);u.speed=THREE.MathUtils.lerp(u.speed,25,dt*.8);c.position.x+=Math.sin(u.heading)*u.speed*dt;c.position.z+=Math.cos(u.heading)*u.speed*dt;c.position.y=n.point.y-.06;c.rotation.y=u.heading}}
 function follow(dt){if(!car)return;let target=car;if(mode!=="solo"&&(roomPhase!=="racing"||car.userData.raceFinished)){const targets=Array.from(remotes.values()).filter(r=>!r.ai&&!r.finished&&!r.waiting).map(r=>r.mesh);if(targets.length)target=targets[spectatorIndex%targets.length]}const h=target.userData.heading??target.rotation.y,offset=new THREE.Vector3(-Math.sin(h)*13,8,-Math.cos(h)*13),goal=target.position.clone().add(offset);camera.position.lerp(goal,1-Math.pow(.001,dt));camera.lookAt(target.position.clone().add(new THREE.Vector3(Math.sin(h)*5,1.5,Math.cos(h)*5)))}
-function myState(){return {id:peer?.id||"host",name:car.userData.name,x:car.position.x,y:car.position.y,z:car.position.z,h:car.rotation.y,finished:!!car.userData.raceFinished,finishTime:car.userData.finishTime||0,phase:roomPhase}}
-function applyStates(list){for(const p of list){if(p.id===peer?.id){if(p.finished&&!car.userData.raceFinished){car.userData.raceFinished=true;roomPhase="finished";moveToLobby(car,0);$("lobbyPanel").hidden=false;$("lobbyStatus").textContent="You finished! Spectating the remaining racers.";}continue}let r=remotes.get(p.id);if(!r){const mesh=makeCar(p.name||"Racer",0x42a5ff);r={mesh,ai:false,finished:false,waiting:false};remotes.set(p.id,r)}r.mesh.position.set(p.x,p.y,p.z);r.mesh.rotation.y=p.h;r.finished=!!p.finished;r.waiting=!!p.waiting;if(p.finished)r.mesh.position.y=lobbyPosition(Array.from(remotes.keys()).indexOf(p.id)+1).y;} }
-function sendToHost(){if(hostConn?.open&&car)hostConn.send({type:"player",state:myState()})}
-function broadcast(){const players=[myState(),...Array.from(remotes.entries()).filter(([,r])=>!r.ai).map(([id,r])=>({id,name:r.mesh.userData.name,x:r.mesh.position.x,y:r.mesh.position.y,z:r.mesh.position.z,h:r.mesh.rotation.y,finished:!!r.finished,finishTime:r.finishTime||0,waiting:!!r.waiting}))];for(const c of links)if(c.open)c.send({type:"states",players,phase:roomPhase})}
+function myState(){return {id:peer?.id||"host",name:car?.userData.name||"Racer",x:car?.position.x||0,y:car?.position.y||0,z:car?.position.z||0,h:car?.rotation.y||0,finished:!!car?.userData.raceFinished,finishTime:car?.userData.finishTime||0,waiting:false}}
+function send(conn,message){if(conn?.open)try{conn.send(message)}catch(error){console.warn("[Random Rush P2P] send failed",error)}}
+function snapshot(){return {type:"snapshot",seed,phase:roomPhase,players:[myState(),...Array.from(remotes.entries()).filter(([,r])=>!r.ai).map(([id,r])=>({id,name:r.mesh.userData.name,x:r.mesh.position.x,y:r.mesh.position.y,z:r.mesh.position.z,h:r.mesh.rotation.y,finished:!!r.finished,finishTime:r.finishTime||0,waiting:!!r.waiting}))]}}
+function applyStates(list){if(!Array.isArray(list))return;for(const p of list){if(!p||typeof p.id!=="string"||![p.x,p.y,p.z,p.h].every(Number.isFinite))continue;if(p.id===peer?.id)continue;let r=remotes.get(p.id);if(!r){const mesh=makeCar(p.name||"Racer",0x42a5ff);r={mesh,ai:false,finished:false,finishTime:0,waiting:false};remotes.set(p.id,r)}r.mesh.userData.name=String(p.name||"Racer").slice(0,14);r.mesh.position.set(p.x,p.y,p.z);r.mesh.rotation.y=p.h;r.finished=!!p.finished;r.finishTime=Number(p.finishTime)||0;r.waiting=!!p.waiting;if(p.finished)r.mesh.position.y=lobbyPosition(Array.from(remotes.keys()).indexOf(p.id)+1).y}}
+function broadcast(message=null,except=null){const packet=message||{type:"states",players:snapshot().players,phase:roomPhase};for(const c of links)if(c.peer!==except)send(c,packet)}
+function accept(conn){
+ if(links.some(c=>c.peer===conn.peer)){try{conn.close()}catch{}return}
+ links.push(conn);if(mode!=="host")hostConn=conn;
+ conn.on("open",()=>{if(mode==="host")send(conn,snapshot());send(conn,{type:"hello",name:car?.userData.name||"Racer"});$("net").textContent=mode==="host"?"Player connected · "+conn.peer:"Connected · syncing race";});
+ conn.on("data",message=>receive(message,conn.peer));
+ conn.on("close",()=>{links=links.filter(c=>c!==conn);if(hostConn===conn)hostConn=null;const r=remotes.get(conn.peer);if(r){scene.remove(r.mesh);remotes.delete(conn.peer)}if(mode==="host")broadcast({type:"leave",id:conn.peer});$("net").textContent=mode==="host"?"Player disconnected":"Connection to host closed"});
+ conn.on("error",error=>{$("net").textContent="P2P connection error · "+(error.type||"unknown");console.error("[Random Rush P2P] data connection error",error)});
+}
+function receive(message,from){
+ if(!message||typeof message!=="object")return;
+ if(message.type==="snapshot"&&mode!=="host"){
+  if(!car)setup(Number.isFinite(message.seed)?message.seed:Math.floor(Math.random()*0xffffffff),true);
+  mode="network";seed=message.seed>>>0;roomPhase=message.phase==="racing"?"lobby":(message.phase||"lobby");lobbyWorld=ensureLobby();moveToLobby(car,0);
+  $("hostStart").hidden=true;$("lobbyPanel").hidden=false;$("roomCode").hidden=false;$("roomCode").textContent="CONNECTED TO ROOM "+$("code").value.trim().toUpperCase();$("net").textContent="Connected · syncing race";
+  applyStates(message.players||[]);send(hostConn,{type:"room",phase:roomPhase,seed});return;
+ }
+ if(message.type==="hello"&&mode==="host"){
+  let r=remotes.get(from);if(!r){r={mesh:makeCar(message.name||"Racer",0x42a5ff),ai:false,finished:false,finishTime:0,waiting:roomPhase==="racing"};remotes.set(from,r)}
+  r.mesh.userData.name=String(message.name||"Racer").slice(0,14);moveToLobby(r.mesh,Array.from(remotes.keys()).indexOf(from)+1);
+  send(links.find(c=>c.peer===from),{type:"room",phase:roomPhase,seed});broadcast();return;
+ }
+ if(message.type==="room"&&mode!=="host"){roomPhase=message.phase==="racing"?"lobby":(message.phase||"lobby");if(car)moveToLobby(car,0);$("lobbyStatus").textContent=message.phase==="racing"?"Race underway · waiting for next race":"Waiting in lobby for host";return}
+ if(message.type==="player"&&mode==="host"&&message.state){
+  const st=message.state;if(![st.x,st.y,st.z,st.h].every(Number.isFinite))return;
+  let r=remotes.get(from);if(!r){r={mesh:makeCar(st.name||"Racer",0x42a5ff),ai:false,finished:false,finishTime:0,waiting:roomPhase==="racing"};remotes.set(from,r)}
+  r.mesh.userData.name=String(st.name||r.mesh.userData.name||"Racer").slice(0,14);
+  r.mesh.position.set(st.x,st.y,st.z);r.mesh.rotation.y=st.h;r.waiting=!!r.waiting;
+  if(roomPhase!=="racing"||r.waiting||r.finished)clampLobbyPosition(r.mesh.position);
+  return;
+ }
+ if(message.type==="states"&&mode!=="host"){applyStates(message.players||[]);if(message.phase)roomPhase=message.phase;return}
+ if(message.type==="race-start"&&mode!=="host"){
+  makeTrack(message.seed);seed=message.seed;roomPhase="racing";raceClock=0;car.userData.raceFinished=false;car.userData.finishTime=0;place(car,-2);
+  $("lobbyPanel").hidden=true;$("raceBoard").hidden=false;$("net").textContent="Race in progress";return;
+ }
+ if(message.type==="race"){acceptRaceUpdate(message);return}
+ if(message.type==="chat"){
+  const packet={type:"chat",name:String(message.name||"Racer").slice(0,14),text:String(message.text||"").slice(0,180)};
+  addChatMessage(packet);if(mode==="host")broadcast(packet,from);return;
+ }
+ if(message.type==="prize"&&mode!=="host"){
+  garage.coins+=Number(message.amount)||0;saveGarage();renderGarage();$("lobbyStatus").textContent="You placed "+message.place+(message.place===1?"st":message.place===2?"nd":"rd")+" · +"+message.amount+" coins";return;
+ }
+ if(message.type==="leave"){const r=remotes.get(message.id);if(r)scene.remove(r.mesh);remotes.delete(message.id);return}
+ if(mode==="host")broadcast(message,from);
+}
+function sendToHost(){if(hostConn?.open&&car)send(hostConn,{type:"player",state:myState()})}
 function updateMultiplayerRace(){if(mode==="host"&&roomPhase==="racing"){
  const racers=[{id:"host",name:car.userData.name,position:car.position,finished:!!car.userData.raceFinished,finishTime:car.userData.finishTime||0}];
  for(const [id,r] of remotes){if(r.ai||r.waiting)continue;racers.push({id,name:r.mesh.userData.name,position:r.mesh.position,finished:!!r.finished,finishTime:r.finishTime||0,ref:r});}
  const rows=racers.map((r,i)=>{const progress=r.finished?N-1:nearest(r.position).index;if(!r.finished&&progress>=N-12){r.finished=true;r.finishTime=raceClock;if(r.id==="host"){car.userData.raceFinished=true;car.userData.finishTime=raceClock;moveToLobby(car,0);}else if(r.ref){r.ref.finished=true;r.ref.finishTime=raceClock;moveToLobby(r.ref.mesh,Array.from(remotes.keys()).indexOf(r.id)+1);}}return {id:r.id,name:r.name,progress,finished:r.finished,time:r.finishTime||0};});
  rows.sort((a,b)=>a.finished&&b.finished?a.time-b.time:a.finished?-1:b.finished?1:b.progress-a.progress);
  const allFinished=rows.length>0&&rows.every(r=>r.finished);if(allFinished&&!multiplayerFinished){showMultiplayerResults(rows);awardMultiplayerPrizes(rows)}
- if(netClock>.05){const packet={type:"race",rows,complete:multiplayerFinished};for(const conn of links)if(conn.open)conn.send(packet);}
+ if(netClock>.05){broadcast({type:"race",rows,complete:multiplayerFinished});}
  showRaceBoard(rows);
  } }
 function acceptRaceUpdate(msg){if(!Array.isArray(msg.rows))return;showRaceBoard(msg.rows);if(msg.complete&&!multiplayerFinished)showMultiplayerResults(msg.rows)}
-function startMultiplayerRace(){if(mode!=="host"||!["lobby","finished"].includes(roomPhase))return;multiplayerPrizesPaid=false;const nextSeed=Math.floor(Math.random()*0xffffffff);makeTrack(nextSeed);ensureLobby();seed=nextSeed;raceClock=0;multiplayerFinished=false;multiplayerFinal=[];$("lobbyFinal").hidden=true;$("raceBoard").hidden=false;car.userData.raceFinished=false;car.userData.finishTime=0;place(car,-2);for(const [i,[id,r]] of Array.from(remotes.entries()).filter(([,r])=>!r.ai).entries()){r.finished=false;r.finishTime=0;r.waiting=false;place(r.mesh,(i+1)*2)}roomPhase="racing";$("lobbyPanel").hidden=true;for(const conn of links){if(conn.open){conn.send({type:"race-start",seed:nextSeed});conn.waiting=false}}broadcast()}
+function startMultiplayerRace(){if(mode!=="host"||!["lobby","finished"].includes(roomPhase))return;multiplayerPrizesPaid=false;const nextSeed=Math.floor(Math.random()*0xffffffff);makeTrack(nextSeed);ensureLobby();seed=nextSeed;raceClock=0;multiplayerFinished=false;multiplayerFinal=[];$("lobbyFinal").hidden=true;$("raceBoard").hidden=false;car.userData.raceFinished=false;car.userData.finishTime=0;place(car,-2);for(const [i,[id,r]] of Array.from(remotes.entries()).filter(([,r])=>!r.ai).entries()){r.finished=false;r.finishTime=0;r.waiting=false;place(r.mesh,(i+1)*2)}roomPhase="racing";$("lobbyPanel").hidden=true;for(const conn of links){if(conn.open){send(conn,{type:"race-start",seed:nextSeed});conn.waiting=false}}broadcast()}
 function addChatMessage(msg){if(!msg||typeof msg.text!=="string")return;const row=document.createElement("div");row.className="chat-line";row.innerHTML="<b>"+escapeText(msg.name||"Racer")+"</b> "+escapeText(msg.text.slice(0,180));$("chatMessages").appendChild(row);while($("chatMessages").children.length>40)$("chatMessages").firstChild.remove();$("chatMessages").scrollTop=$("chatMessages").scrollHeight}
-function sendChat(){const textValue=$("chatInput").value.trim().slice(0,180);if(!textValue||!["host","network"].includes(mode))return;const packet={type:"chat",name:car?.userData.name||"Racer",text:textValue};$("chatInput").value="";if(mode==="host"){addChatMessage(packet);for(const c of links)if(c.open)c.send(packet)}else if(hostConn?.open)hostConn.send(packet)}
+function sendChat(){const textValue=$("chatInput").value.trim().slice(0,180);if(!textValue||!["host","network"].includes(mode))return;const packet={type:"chat",name:car?.userData.name||"Racer",text:textValue};$("chatInput").value="";addChatMessage(packet);if(mode==="host")broadcast(packet);else send(hostConn,packet)}
 function leaveSession(){if(peer){try{peer.destroy()}catch{}}peer=null;hostConn=null;links=[];for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car){scene.remove(car);car=null}if(trackGroup){scene.remove(trackGroup);trackGroup=null}if(lobbyWorld){scene.remove(lobbyWorld);lobbyWorld=null}mode="menu";roomPhase="lobby";multiplayerFinished=false;$("menu").hidden=false;$("result").hidden=true;$("lobbyPanel").hidden=true;$("raceBoard").hidden=true;$("leaveSession").hidden=true;$("chatPanel").hidden=true;$("share").hidden=true;$("roomCode").hidden=true;$("net").textContent="Offline";$("speed").textContent="0";$("chatMessages").innerHTML=""}
 function awardMultiplayerPrizes(rows){if(mode!=="host"||multiplayerPrizesPaid)return;multiplayerPrizesPaid=true;const prizes=[150,100,50];rows.slice(0,3).forEach((r,i)=>{const amount=prizes[i];if(r.id==="host"){garage.coins+=amount}else{const conn=links.find(c=>c.peer===r.id);if(conn?.open)conn.send({type:"prize",amount,place:i+1})}});saveGarage();renderGarage();$("lobbyStatus").textContent="Rewards paid · 1st +150 · 2nd +100 · 3rd +50 coins"}
-function createPeer(...args){
- if(window.peerJsLoadFailed||typeof window.Peer!=="function"){
-  $("net").textContent="PeerJS failed to load. Refresh and try again.";
-  throw new Error("PeerJS is unavailable.");
- }
- return new window.Peer(...args);
+function createPeer(id){
+ if(window.peerJsLoadFailed||typeof window.Peer!=="function"){$("net").textContent="PeerJS failed to load. Refresh and try again.";throw new Error("PeerJS is unavailable.")}
+ peer=new window.Peer(id);
+ peer.on("open",()=>{$("net").textContent=mode==="host"?"Hosting · room ready":"Signaling connected · finding host"});
+ peer.on("connection",accept);
+ peer.on("disconnected",()=>{if(peer&&!peer.destroyed){$("net").textContent="Signaling disconnected · reconnecting…";try{peer.reconnect()}catch(error){console.error(error)}}});
+ peer.on("error",error=>{$("net").textContent="P2P error: "+(error.type||"unknown");console.error("[Random Rush P2P] peer error",error)});
+ return peer;
 }
 function makeRoomCode(){const consonants="BCDFGHJKLMNPRSTVWZ",vowels="AEUY";let code="";for(let i=0;i<3;i++){code+=consonants[Math.floor(Math.random()*consonants.length)];code+=vowels[Math.floor(Math.random()*vowels.length)];}return code;}
 function hostGame(attempt=0){
@@ -398,57 +448,11 @@ function hostGame(attempt=0){
  mode="host";setup(Math.floor(Math.random()*0xffffffff),true);mode="host";roomPhase="lobby";lobbyWorld=ensureLobby();moveToLobby(car,0);
  $("lobbyPanel").hidden=false;$("hostStart").hidden=false;$("hostStart").disabled=false;$("hostStart").textContent="Start race";$("lobbyStatus").textContent="Lobby open · start when everyone is ready";
  $("share").hidden=true;$("roomCode").hidden=true;$("net").textContent="Starting host…";
- const roomCode=requestedId||makeRoomCode(),peerRoomId="1ps2p-creative-"+roomCode;
- links=[];remotes.clear();
- try{peer=createPeer(peerRoomId,{debug:1})}catch(e){return}
- peer.on("open",id=>{
-  $("share").hidden=false;$("share").textContent="Room code · tell your friends: "+roomCode;
-  $("roomCode").hidden=false;$("roomCode").textContent="ROOM CODE · SHARE WITH FRIENDS "+roomCode;
-  $("net").textContent=id===peerRoomId?"Hosting · room "+roomCode:"Hosting · room ID mismatch";
- });
- peer.on("connection",conn=>{
-  if(links.some(c=>c.peer===conn.peer&&c.open)){conn.close();return}
-  links.push(conn);$("net").textContent="Incoming connection · opening data channel…";
-  conn.on("open",()=>{
-   $("net").textContent="Player connected · "+conn.peer;
-   conn.send({type:"init",seed,phase:roomPhase,name:car.userData.name});
-  });
-  conn.on("data",msg=>{
-   if(!msg||typeof msg!=="object")return;
-   if(msg.type==="hello"){
-    const id=conn.peer;let r=remotes.get(id);
-    if(!r){r={mesh:makeCar(msg.name||"Racer",0x42a5ff),ai:false,finished:false,finishTime:0,waiting:roomPhase==="racing"};remotes.set(id,r)}
-    r.mesh.userData.name=String(msg.name||"Racer").slice(0,14);
-    moveToLobby(r.mesh,Array.from(remotes.keys()).indexOf(id)+1);conn.waiting=r.waiting;
-    conn.send({type:"room",phase:roomPhase,seed});
-   }
-   if(msg.type==="player"&&msg.state){
-    const st=msg.state;if(![st.x,st.y,st.z,st.h].every(Number.isFinite))return;
-    const id=conn.peer;let r=remotes.get(id);
-    if(!r){r={mesh:makeCar(st.name||"Racer",0x42a5ff),ai:false,finished:false,finishTime:0,waiting:roomPhase==="racing"};remotes.set(id,r)}
-    if(roomPhase==="racing"&&!r.waiting&&!r.finished){r.mesh.position.set(st.x,st.y,st.z);r.mesh.rotation.y=st.h}
-    else{r.mesh.position.set(st.x,st.y,st.z);r.mesh.rotation.y=st.h;clampLobbyPosition(r.mesh.position)}
-   }
-   if(msg.type==="chat"){
-    const packet={type:"chat",name:String(msg.name||"Racer").slice(0,14),text:String(msg.text||"").slice(0,180)};
-    addChatMessage(packet);for(const c of links)if(c!==conn&&c.open)c.send(packet);
-   }
-  });
-  conn.on("error",e=>{console.error("[Random Rush P2P] host connection error",e);$("net").textContent="Player connection error: "+(e.type||e.message||"unknown")});
-  conn.on("close",()=>{
-   links=links.filter(x=>x!==conn);const r=remotes.get(conn.peer);
-   if(r){scene.remove(r.mesh);remotes.delete(conn.peer)}
-   $("net").textContent="Player disconnected";
-  });
- });
- peer.on("disconnected",()=>{
-  if(peer&&!peer.destroyed){$("net").textContent="Reconnecting host signaling…";try{peer.reconnect()}catch(e){console.error(e)}}
- });
- peer.on("error",e=>{
-  if(e.type==="unavailable-id"&&!requestedId&&attempt<8){try{peer.destroy()}catch{}hostGame(attempt+1);return}
-  $("net").textContent=e.type==="unavailable-id"?"That room ID is already taken. Choose another.":"P2P error: "+e.type;
-  console.error("[Random Rush P2P] host peer error",e);
- });
+ const code=requestedId||makeRoomCode(),peerRoomId="1ps2p-creative-"+code;
+ links=[];remotes.clear();hostConn=null;
+ try{createPeer(peerRoomId)}catch(error){return}
+ peer.on("open",id=>{$("share").hidden=false;$("share").textContent="Room code · tell your friends: "+code;$("roomCode").hidden=false;$("roomCode").textContent="ROOM CODE · SHARE WITH FRIENDS "+code;$("net").textContent=id===peerRoomId?"Hosting · room "+code:"Hosting · room ID mismatch"});
+ peer.on("error",error=>{if(error.type==="unavailable-id"&&!requestedId&&attempt<8){try{peer.destroy()}catch{}hostGame(attempt+1)}});
 }
 function joinGame(){
  const code=$("code").value.trim().toUpperCase();
@@ -457,65 +461,11 @@ function joinGame(){
  if(typeof window.Peer!=="function"){$("net").textContent="PeerJS failed to load. Refresh and try again.";return}
  if(peer){try{peer.destroy()}catch{}}
  if(hostConn){try{hostConn.close()}catch{}}
- hostConn=null;
- let initialized=false,connectStarted=false,stage="opening signaling",reconnectAttempts=0;
- const targetId="1ps2p-creative-"+code;
- const timeout=setTimeout(()=>{
-  if(!initialized){$("net").textContent="Timed out at: "+stage+". Make sure the host is online and the room code is correct.";try{hostConn?.close()}catch{}try{peer?.destroy()}catch{}}
- },40000);
- $("net").textContent="Connecting to signaling…";
- try{peer=createPeer({debug:1})}catch(e){clearTimeout(timeout);return}
- const connectToHost=()=>{
-  if(connectStarted||initialized||!peer||peer.destroyed)return;
-  connectStarted=true;stage="signaling connected; contacting host";$("net").textContent="Signaling connected · contacting room…";
-  hostConn=peer.connect(targetId,{reliable:true});
-  hostConn.on("open",()=>{
-   stage="data channel open; waiting for host";
-   $("net").textContent="Room reached · joining…";
-   hostConn.send({type:"hello",name:$("name").value.trim().slice(0,14)||"Racer"});
-  });
-  hostConn.on("data",msg=>{
-   if(!msg||typeof msg!=="object")return;
-   if(msg.type==="init"&&!initialized){
-    initialized=true;clearTimeout(timeout);
-    setup(Number.isFinite(msg.seed)?msg.seed:Math.floor(Math.random()*0xffffffff),true);mode="network";
-    lobbyWorld=ensureLobby();moveToLobby(car,0);roomPhase=msg.phase==="racing"?"lobby":(msg.phase||"lobby");
-    $("hostStart").hidden=true;$("lobbyPanel").hidden=false;$("roomCode").hidden=false;
-    $("roomCode").textContent="CONNECTED TO ROOM "+code;$("net").textContent="Connected · joining lobby";
-   }
-   if(msg.type==="room"){
-    if(!initialized)return;
-    roomPhase=msg.phase==="racing"?"lobby":(msg.phase||"lobby");moveToLobby(car,0);
-    $("lobbyStatus").textContent=msg.phase==="racing"?"Race underway · waiting for next race":"Waiting in lobby for host";
-   }
-   if(msg.type==="race-start"&&initialized){
-    makeTrack(msg.seed);seed=msg.seed;roomPhase="racing";raceClock=0;
-    car.userData.raceFinished=false;car.userData.finishTime=0;place(car,-2);
-    $("lobbyPanel").hidden=true;$("raceBoard").hidden=false;$("net").textContent="Race in progress";
-   }
-   if(msg.type==="states"&&initialized)applyStates(msg.players||[]);
-   if(msg.type==="race"&&initialized)acceptRaceUpdate(msg);
-   if(msg.type==="chat"&&initialized)addChatMessage(msg);
-   if(msg.type==="prize"&&initialized){
-    garage.coins+=Number(msg.amount)||0;saveGarage();renderGarage();
-    $("lobbyStatus").textContent="You placed "+msg.place+(msg.place===1?"st":msg.place===2?"nd":"rd")+" · +"+msg.amount+" coins";
-   }
-  });
-  hostConn.on("error",e=>{clearTimeout(timeout);stage="data connection error";$("net").textContent="Room connection failed: "+(e.type||e.message||"unknown");console.error("[Random Rush P2P] connection error",e)});
-  hostConn.on("close",()=>{
-   if(!initialized){clearTimeout(timeout);$("net").textContent="Room closed before joining ("+stage+")."}
-   else $("net").textContent="Connection to host closed";
-  });
- };
- peer.on("open",()=>connectToHost());
- peer.on("disconnected",()=>{
-  if(!initialized&&peer&&!peer.destroyed&&reconnectAttempts<3){
-   reconnectAttempts++;connectStarted=false;try{hostConn?.close()}catch{}hostConn=null;
-   $("net").textContent="Signaling lost · reconnecting ("+reconnectAttempts+"/3)…";
-   try{peer.reconnect()}catch(e){$("net").textContent="Could not reconnect to signaling server";console.error(e)}
-  }else if(!initialized)$("net").textContent="Signaling server disconnected";
- });
- peer.on("error",e=>{clearTimeout(timeout);$("net").textContent="PeerJS error: "+(e.type||e.message||"unknown");console.error("[Random Rush P2P] peer error",e)});
+ links=[];hostConn=null;mode="network";$("net").textContent="Connecting to signaling…";
+ try{createPeer()}catch(error){return}
+ let connected=false;
+ peer.on("open",()=>{if(connected)return;connected=true;$("net").textContent="Signaling connected · contacting room…";const conn=peer.connect("1ps2p-creative-"+code,{reliable:true});accept(conn)});
+ peer.on("error",error=>{$("net").textContent="PeerJS error: "+(error.type||"unknown");console.error("[Random Rush P2P] join error",error)});
 }
 renderLeaderboard();renderGarage();
 let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.04);last=now;if(car&&["solo","network","host"].includes(mode)){if(mode==="solo"||roomPhase==="racing")raceClock+=dt;drive(dt);if(mode==="solo"){aiDrive(dt);resolveCarCollisions()}if(mode==="network"){netClock+=dt;if(netClock>.05){sendToHost();netClock=0}}if(mode==="host"){netClock+=dt;if(netClock>.05){updateMultiplayerRace();resolveCarCollisions();broadcast();netClock=0}}follow(dt)}updateSmoke(dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
