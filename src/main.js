@@ -211,10 +211,13 @@ function drive(dt){
   else u.rocketVelocity=(u.rocketVelocity||0)-(gliding?1.8:24)*dt;
   if(gliding&&!thrust){u.speed*=Math.pow(.999,dt*60);u.rocketVelocity=Math.max(u.rocketVelocity,-5.5);}
   if(!thrust&&!gliding)u.rocketVelocity=Math.max(u.rocketVelocity,-32);
+  const previousY=car.position.y;
   car.position.y+=u.rocketVelocity*dt;
-  const landing=nearest(car.position);
-  if(landing.distance<W*.5-1&&u.rocketVelocity<=0&&car.position.y<=landing.point.y+1.5){
-   car.position.y=landing.point.y-.06;u.falling=false;u.rocketFlying=false;u.rocketVelocity=0;u.glideEnergy=Math.max(0,u.glideEnergy-(gliding?8:0));car.rotation.x=0;lastIndex=landing.index;
+  const landing=nearest(car.position),roadY=landing.point.y-.06;
+  const crossedRoad=previousY>=roadY-.5&&car.position.y<=roadY+1.5;
+  const nearRoadSurface=car.position.y>=roadY-1.5&&car.position.y<=roadY+1.5;
+  if(landing.distance<W*.5-.5&&u.rocketVelocity<=0&&(crossedRoad||nearRoadSurface)){
+   car.position.y=roadY;u.falling=false;u.rocketFlying=false;u.rocketVelocity=0;u.glideEnergy=Math.max(0,u.glideEnergy-(gliding?8:0));car.rotation.x=0;lastIndex=landing.index;
   }else car.rotation.x=THREE.MathUtils.lerp(car.rotation.x,-.18,.06);
   if((u.falling||u.rocketFlying)&&car.position.y < -45){place(car,-2);u.speed=0;u.falling=false;u.rocketFlying=false;u.rocketVelocity=0;u.obstacleCooldown=0;lastIndex=0;car.rotation.x=0}
   $("speed").textContent=Math.round(Math.abs(u.speed)*3.6);updateAbilityBars(u);return;
