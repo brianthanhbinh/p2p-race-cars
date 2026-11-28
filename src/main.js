@@ -55,13 +55,13 @@ function makeTrack(s){
  seed=s>>>0;const rand=rng(seed);
  if(trackGroup)scene.remove(trackGroup);
  trackGroup=new THREE.Group();scene.add(trackGroup);points=[];hazards=[];speedPads=[];mudPatches=[];fenceSegments=[];
- // Long open roller-coaster route: broad S-bends plus hills and dips.
- // Z always advances, preventing the road from crossing back over itself.
- const count=37,controls=[];let routeZ=0;
+ // Tight, pronounced S-bends with hills and dips.
+ // The route keeps moving forward in Z, but swings much farther and more often in X.
+ const count=47,controls=[];let routeZ=0;
  for(let i=0;i<count;i++){
-  if(i>0)routeZ+=52+rand()*9;
-  const routeX=Math.sin(i*.49)*82+Math.sin(i*.19)*31+(rand()-.5)*8;
-  const bendX=THREE.MathUtils.clamp(routeX,-125,125);
+  if(i>0)routeZ+=42+rand()*7;
+  const routeX=Math.sin(i*.78)*112+Math.sin(i*.29)*34+Math.sin(i*1.43)*12+(rand()-.5)*7;
+  const bendX=THREE.MathUtils.clamp(routeX,-155,155);
   const y=31+Math.sin(i*.67)*17+Math.sin(i*.29)*9+(rand()-.5)*3;
   controls.push(new THREE.Vector3(bendX,y,routeZ));
  }
