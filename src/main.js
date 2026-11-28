@@ -10,13 +10,13 @@ const floor=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.MeshStan
 const keys={};addEventListener("keydown",e=>{keys[e.code]=true;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code))e.preventDefault();if(e.code==="KeyR"&&mode==="solo")startSolo()});addEventListener("keyup",e=>keys[e.code]=false);
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 let points=[],trackGroup=null,car=null,remotes=new Map(),peer=null,hostConn=null,links=[],mode="menu",seed=0,lap=0,lastIndex=0,raceClock=0,done=false,netClock=0,remoteId=0;
-const N=720,W=15,LAPS=3;
-let hazards=[];
+const N=720,W=20,LAPS=3;
+let hazards=[],speedPads=[],mudPatches=[];
 function rng(s){return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 function makeTrack(s){
  seed=s>>>0;const rand=rng(seed);
  if(trackGroup)scene.remove(trackGroup);
- trackGroup=new THREE.Group();scene.add(trackGroup);points=[];hazards=[];
+ trackGroup=new THREE.Group();scene.add(trackGroup);points=[];hazards=[];speedPads=[];mudPatches=[];
  // A fresh set of irregularly spaced, elevated waypoints creates a long, winding loop.
  const count=17+Math.floor(rand()*8),controls=[];
  const spin=rand()*Math.PI*2;
@@ -78,6 +78,27 @@ function makeTrack(s){
   mesh.castShadow=true;mesh.receiveShadow=true;trackGroup.add(mesh);
   hazards.push({position:pos,radius,hit:false});
  }
+ // Random boost pads and muddy patches are generated independently for every seed.
+ const padMat=new THREE.MeshStandardMaterial({color:0x22dfff,emissive:0x07556a,metalness:.35,roughness:.3});
+ const padStripe=new THREE.MeshStandardMaterial({color:0xeaffff,emissive:0x335566});
+ const mudMat=new THREE.MeshStandardMaterial({color:0x59402b,roughness:1});
+ const mudEdge=new THREE.MeshStandardMaterial({color:0x82613c,roughness:1});
+ const placePatch=(index,material,width,length,kind)=>{
+  const p=points[index],t=points[(index+1)%N].clone().sub(points[(index-1+N)%N]).normalize();
+  const side=new THREE.Vector3(-t.z,0,t.x).normalize(),lane=(rand()-.5)*W*.42;
+  const pos=p.clone().addScaledVector(side,lane);
+  const patch=new THREE.Mesh(new THREE.BoxGeometry(width,.12,length),material);
+  patch.position.set(pos.x,pos.y+.19,pos.z);patch.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(patch);
+  if(kind==="pad"){
+   for(let stripe=-1;stripe<=1;stripe++){
+    const line=new THREE.Mesh(new THREE.BoxGeometry(.18,.035,length*.78),padStripe);
+    line.position.set(stripe*width*.27,.085,0);patch.add(line);
+   }
+   speedPads.push({position:pos,radius:Math.max(width,length)*.55});
+  }else mudPatches.push({position:pos,radius:Math.max(width,length)*.55});
+ };
+ for(let i=28+Math.floor(rand()*30);i<N;i+=42+Math.floor(rand()*55))placePatch(i,padMat,5.5,8,"pad");
+ for(let i=55+Math.floor(rand()*35);i<N;i+=50+Math.floor(rand()*65))placePatch(i,mudMat,7.5,10,"mud");
  // A few floating hoops add landmarks and make each generated route feel different.
  const hoopMat=new THREE.MeshStandardMaterial({color:0x48d8ee,metalness:.45,roughness:.25,emissive:0x073b48});
  for(let i=80+Math.floor(rand()*35);i<N;i+=125+Math.floor(rand()*55)){
@@ -91,11 +112,47 @@ function makeTrack(s){
  for(const x of [-W/2,W/2]){const post=new THREE.Mesh(new THREE.BoxGeometry(.5,6,.5),gold);post.position.set(x,3,0);gate.add(post)}
  const beam=new THREE.Mesh(new THREE.BoxGeometry(W+1, .6,.6),gold);beam.position.y=6;gate.add(beam);
 }function makeCar(name,color){const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.2,roughness:.4}),glass=new THREE.MeshStandardMaterial({color:0x213e55,metalness:.25,roughness:.2}),rubber=new THREE.MeshStandardMaterial({color:0x17191d});const body=new THREE.Mesh(new THREE.BoxGeometry(2.15,.7,4),paint);body.position.y=.78;body.castShadow=true;g.add(body);const cab=new THREE.Mesh(new THREE.BoxGeometry(1.55,.72,1.9),glass);cab.position.set(0,1.45,-.25);g.add(cab);for(const x of [-1.12,1.12])for(const z of [-1.25,1.25]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.28,12),rubber);w.rotation.z=Math.PI/2;w.position.set(x,.48,z);g.add(w)}scene.add(g);g.userData={name,speed:0,heading:0,progress:0};return g}
-function nearest(p){let d=Infinity,index=0;for(let i=0;i<N;i++){const x=p.distanceToSquared(points[i]);if(x<d){d=x;index=i}}return {distance:Math.sqrt(d),index,point:points[index]}}
+function nearest(p){let d=Infinity,index=0;for(let i=0;i<N;i++){const dx=p.x-points[i].x,dz=p.z-points[i].z,x=dx*dx+dz*dz;if(x<d){d=x;index=i}}return {distance:Math.sqrt(d),index,point:points[index]}}
 function place(c,lane=0){const p=points[0],t=points[1].clone().sub(p).normalize(),side=new THREE.Vector3(-t.z,0,t.x);c.position.copy(p).addScaledVector(side,lane);c.position.y=p.y+.15;c.rotation.y=Math.atan2(t.x,t.z);c.userData.heading=c.rotation.y;c.userData.speed=0}
 function setup(seedValue,network=false){makeTrack(seedValue);for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car)scene.remove(car);car=makeCar($("name").value.trim()||"Racer",0xffbd32);place(car,-2);lap=0;lastIndex=0;raceClock=0;done=false;mode=network?"network":"solo";$("menu").hidden=true;$("result").hidden=true;$("lap").textContent="LAP 1 / 3";$("net").textContent=network?(mode==="host"?"Hosting":"P2P connected"):"Solo race"}
 function startSolo(){mode="solo";setup(Math.floor(Math.random()*0xffffffff),false);for(let i=0;i<3;i++){const ai=makeCar(["Comet","Drift","Turbo"][i],[0x45a5ff,0xf16b73,0x80d88b][i]);place(ai,(i+1)*2);ai.userData.ai=true;remotes.set("ai"+i,{mesh:ai,ai:true})}}
-function drive(dt){if(!car||!["solo","network","host"].includes(mode))return;const u=car.userData,forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight;u.speed+=((forward?34:0)-(back?48:0)-(keys.Space?28:7))*dt;u.speed=THREE.MathUtils.clamp(u.speed,-12,58);const steer=(left?1:0)-(right?1:0);u.heading+=steer*2.2*THREE.MathUtils.clamp(Math.abs(u.speed)/18,.12,1)*dt*Math.sign(u.speed||1);car.position.x+=Math.sin(u.heading)*u.speed*dt;car.position.z+=Math.cos(u.heading)*u.speed*dt;const n=nearest(car.position);if(n.distance>W*.58)u.speed*=Math.pow(.965,dt*60);u.obstacleCooldown=Math.max(0,(u.obstacleCooldown||0)-dt);if(u.obstacleCooldown===0){for(const h of hazards){if(car.position.distanceToSquared(h.position)<(h.radius+1.35)*(h.radius+1.35)){u.speed*=.48;u.obstacleCooldown=.75;break}}}car.position.y=n.point.y+.15;car.rotation.y=u.heading;if(lastIndex>N*.82&&n.index<N*.18&&u.speed>4){lap++;$("lap").textContent="LAP "+Math.min(lap+1,LAPS)+" / "+LAPS}lastIndex=n.index;$("speed").textContent=Math.round(Math.abs(u.speed)*3.6);if(lap>=LAPS&&!done){done=true;$("resultText").textContent="Finished in "+raceClock.toFixed(1)+" seconds.";$("result").hidden=false}}
+function drive(dt){
+ if(!car||!["solo","network","host"].includes(mode))return;
+ const u=car.userData,forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight;
+ const n=nearest(car.position),steer=(left?1:0)-(right?1:0);
+ u.obstacleCooldown=Math.max(0,(u.obstacleCooldown||0)-dt);
+ u.padCooldown=Math.max(0,(u.padCooldown||0)-dt);
+ if(u.falling){
+  u.heading+=steer*1.35*dt*Math.sign(u.speed||1);
+  u.speed*=Math.pow(.985,dt*60);
+  car.position.x+=Math.sin(u.heading)*u.speed*dt;
+  car.position.z+=Math.cos(u.heading)*u.speed*dt;
+  u.fallVelocity=(u.fallVelocity||0)-24*dt;
+  car.position.y+=u.fallVelocity*dt;
+  car.rotation.y=u.heading;car.rotation.x=THREE.MathUtils.lerp(car.rotation.x,-.18,.06);
+  if(car.position.y < -45){place(car,-2);u.speed=0;u.falling=false;u.fallVelocity=0;u.obstacleCooldown=0;lastIndex=0;car.rotation.x=0}
+  $("speed").textContent=Math.round(Math.abs(u.speed)*3.6);return;
+ }
+ const onMud=mudPatches.some(p=>car.position.distanceToSquared(p.position)<p.radius*p.radius);
+ u.speed+=((forward?(onMud?13:34):0)-(back?48:0)-(keys.Space?28:7))*dt;
+ u.speed=THREE.MathUtils.clamp(u.speed,-12,onMud?25:76);
+ u.heading+=steer*2.2*THREE.MathUtils.clamp(Math.abs(u.speed)/18,.12,1)*dt*Math.sign(u.speed||1);
+ car.position.x+=Math.sin(u.heading)*u.speed*dt;
+ car.position.z+=Math.cos(u.heading)*u.speed*dt;
+ const track=nearest(car.position);
+ if(track.distance>W*.58)u.speed*=Math.pow(.965,dt*60);
+ if(track.distance>W*.82){u.falling=true;u.fallVelocity=-1.5;car.position.y=track.point.y+.15;}
+ else car.position.y=track.point.y+.15;
+ if(!u.falling){
+  if(u.obstacleCooldown===0){for(const h of hazards){if(car.position.distanceToSquared(h.position)<(h.radius+1.35)*(h.radius+1.35)){u.speed*=.48;u.obstacleCooldown=.75;break}}}
+  if(u.padCooldown===0){for(const p of speedPads){if(car.position.distanceToSquared(p.position)<p.radius*p.radius){u.speed=Math.min(76,u.speed+24);u.padCooldown=1.1;break}}}
+  if(onMud)u.speed*=Math.pow(.965,dt*60);
+ }
+ car.rotation.y=u.heading;
+ if(lastIndex>N*.82&&track.index<N*.18&&u.speed>4){lap++;$("lap").textContent="LAP "+Math.min(lap+1,LAPS)+" / "+LAPS}
+ lastIndex=track.index;$("speed").textContent=Math.round(Math.abs(u.speed)*3.6);
+ if(lap>=LAPS&&!done){done=true;$("resultText").textContent="Finished in "+raceClock.toFixed(1)+" seconds.";$("result").hidden=false}
+}
 function aiDrive(dt){for(const {mesh:c,ai} of remotes.values()){if(!ai)continue;const n=nearest(c.position),target=points[(n.index+8)%N],u=c.userData,desired=Math.atan2(target.x-c.position.x,target.z-c.position.z),diff=Math.atan2(Math.sin(desired-u.heading),Math.cos(desired-u.heading));u.heading+=THREE.MathUtils.clamp(diff,-2*dt,2*dt);u.speed=THREE.MathUtils.lerp(u.speed,25,dt*.8);c.position.x+=Math.sin(u.heading)*u.speed*dt;c.position.z+=Math.cos(u.heading)*u.speed*dt;c.position.y=n.point.y+.15;c.rotation.y=u.heading}}
 function follow(dt){if(!car)return;const h=car.userData.heading,offset=new THREE.Vector3(-Math.sin(h)*10,6.2,-Math.cos(h)*10),goal=car.position.clone().add(offset);camera.position.lerp(goal,1-Math.pow(.001,dt));camera.lookAt(car.position.clone().add(new THREE.Vector3(Math.sin(h)*5,1.5,Math.cos(h)*5)))}
 function myState(){return {id:peer?.id||"host",name:car.userData.name,x:car.position.x,y:car.position.y,z:car.position.z,h:car.rotation.y}}
