@@ -195,10 +195,14 @@ function drive(dt){
   u.rocketFlying=true;u.falling=false;u.rocketVelocity=Math.max(u.rocketVelocity||0,8);
  }
  if(u.falling||u.rocketFlying){
-  u.heading+=steer*2.35*dt*Math.sign(u.speed||1);
-  u.speed*=Math.pow(.985,dt*60);
+  // Preserve air momentum and give the player real steering/throttle control.
+  u.heading+=steer*3.4*dt*Math.sign(u.speed||1);
+  u.speed+=((forward?18:0)-(back?24:0))*dt;
+  u.speed=THREE.MathUtils.clamp(u.speed,-18,90+upgradeStat("engine")*6);
+  u.speed*=Math.pow(.9995,dt*60);
   car.position.x+=Math.sin(u.heading)*u.speed*dt;
   car.position.z+=Math.cos(u.heading)*u.speed*dt;
+  car.rotation.y=u.heading;
   const gliding=!!keys.KeyE&&u.glideEnergy>0;
   if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-24*dt);
   else u.glideEnergy=Math.min(100,u.glideEnergy+10*dt);
