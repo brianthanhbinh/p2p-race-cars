@@ -251,9 +251,14 @@ function drive(dt){
   const previousY=car.position.y;
   car.position.y+=u.rocketVelocity*dt;
   const landing=nearest(car.position),roadY=landing.point.y-.06;
+  const overRoad=landing.distance<W*.5-.5;
   const crossedRoad=previousY>=roadY-.5&&car.position.y<=roadY+1.5;
   const nearRoadSurface=car.position.y>=roadY-1.5&&car.position.y<=roadY+1.5;
-  if(landing.distance<W*.5-.5&&u.rocketVelocity<=0&&(crossedRoad||nearRoadSurface)){
+  if(overRoad&&previousY<roadY&&car.position.y>=roadY-.25){
+   // Hit the underside of the road: resolve the overlap and bounce upward.
+   car.position.y=roadY+.12;u.rocketVelocity=Math.max(8,u.rocketVelocity);u.falling=false;u.rocketFlying=true;car.rotation.x=0;lastIndex=landing.index;
+  }else if(overRoad&&u.rocketVelocity<=0&&(crossedRoad||nearRoadSurface||car.position.y<roadY)){
+   // The road surface is solid: never let the car pass through it.
    car.position.y=roadY;u.falling=false;u.rocketFlying=false;u.rocketVelocity=0;u.glideEnergy=Math.max(0,u.glideEnergy-(gliding?8:0));car.rotation.x=0;lastIndex=landing.index;
   }else car.rotation.x=THREE.MathUtils.lerp(car.rotation.x,-.18,.06);
   if((u.falling||u.rocketFlying)&&car.position.y < -45){place(car,-2);u.speed=0;u.falling=false;u.rocketFlying=false;u.rocketVelocity=0;u.obstacleCooldown=0;lastIndex=0;car.rotation.x=0}
