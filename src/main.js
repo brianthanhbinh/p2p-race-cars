@@ -10,17 +10,87 @@ const floor=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.MeshStan
 const keys={};addEventListener("keydown",e=>{keys[e.code]=true;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code))e.preventDefault();if(e.code==="KeyR"&&mode==="solo")startSolo()});addEventListener("keyup",e=>keys[e.code]=false);
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 let points=[],trackGroup=null,car=null,remotes=new Map(),peer=null,hostConn=null,links=[],mode="menu",seed=0,lap=0,lastIndex=0,raceClock=0,done=false,netClock=0,remoteId=0;
-const N=220,W=13,LAPS=3;
+const N=720,W=15,LAPS=3;
+let hazards=[];
 function rng(s){return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
-function makeTrack(s){seed=s>>>0;const rand=rng(seed);if(trackGroup)scene.remove(trackGroup);trackGroup=new THREE.Group();scene.add(trackGroup);points=[];const radius=76+rand()*20,amp=7+rand()*9,turns=2+Math.floor(rand()*4),phase=rand()*6.28;
-for(let i=0;i<N;i++){const a=i/N*Math.PI*2,r=radius+Math.sin(a*turns+phase)*amp+Math.sin(a*7+phase)*3.5;points.push(new THREE.Vector3(Math.cos(a)*r,Math.sin(a*3+phase)*2,Math.sin(a)*r))}
-const v=[],idx=[],left=[],right=[];for(let i=0;i<N;i++){const p=points[i],t=points[(i+1)%N].clone().sub(points[(i-1+N)%N]).normalize(),side=new THREE.Vector3(-t.z,0,t.x).normalize(),a=p.clone().addScaledVector(side,W/2),b=p.clone().addScaledVector(side,-W/2);v.push(a.x,a.y,a.z,b.x,b.y,b.z);left.push(a);right.push(b);const j=((i+1)%N)*2,k=i*2;idx.push(k,j,k+1,k+1,j,j+1)}
-const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();const road=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x343b43,roughness:.95,side:THREE.DoubleSide}));road.receiveShadow=true;trackGroup.add(road);
-const edgeMat=new THREE.MeshStandardMaterial({color:0xf4e8bd});for(const arr of [left,right])trackGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([...arr,arr[0]]),N*2,.19,6,false),edgeMat));
-const dashMat=new THREE.MeshStandardMaterial({color:0xffe8a0});for(let i=0;i<N;i+=5){const p=points[i],t=points[(i+1)%N].clone().sub(p);const d=new THREE.Mesh(new THREE.BoxGeometry(.16,.05,2),dashMat);d.position.set(p.x,p.y+.1,p.z);d.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(d)}
-const treeMat=new THREE.MeshStandardMaterial({color:0x277a49}),wood=new THREE.MeshStandardMaterial({color:0x795337});for(let i=0;i<N;i+=3){if(rand()<.2)continue;const p=points[i],t=points[(i+1)%N].clone().sub(points[(i-1+N)%N]).normalize(),side=new THREE.Vector3(-t.z,0,t.x);for(const sign of [-1,1]){const d=W/2+6+rand()*15,x=p.x+side.x*d*sign,z=p.z+side.z*d*sign;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.32,2,7),wood);trunk.position.set(x,.1,z);trunk.castShadow=true;trackGroup.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.8+rand()*1.3,4.2,7),treeMat);crown.position.set(x,2.6,z);crown.castShadow=true;trackGroup.add(crown)}}
-const p=points[0],t=points[1].clone().sub(p),gate=new THREE.Group();gate.position.copy(p);gate.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(gate);const gold=new THREE.MeshStandardMaterial({color:0xffd13c});for(const x of [-W/2,W/2]){const post=new THREE.Mesh(new THREE.BoxGeometry(.45,5,.45),gold);post.position.set(x,2.5,0);gate.add(post)}const beam=new THREE.Mesh(new THREE.BoxGeometry(W+1,.5,.5),gold);beam.position.y=5;gate.add(beam)}
-function makeCar(name,color){const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.2,roughness:.4}),glass=new THREE.MeshStandardMaterial({color:0x213e55,metalness:.25,roughness:.2}),rubber=new THREE.MeshStandardMaterial({color:0x17191d});const body=new THREE.Mesh(new THREE.BoxGeometry(2.15,.7,4),paint);body.position.y=.78;body.castShadow=true;g.add(body);const cab=new THREE.Mesh(new THREE.BoxGeometry(1.55,.72,1.9),glass);cab.position.set(0,1.45,-.25);g.add(cab);for(const x of [-1.12,1.12])for(const z of [-1.25,1.25]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.28,12),rubber);w.rotation.z=Math.PI/2;w.position.set(x,.48,z);g.add(w)}scene.add(g);g.userData={name,speed:0,heading:0,progress:0};return g}
+function makeTrack(s){
+ seed=s>>>0;const rand=rng(seed);
+ if(trackGroup)scene.remove(trackGroup);
+ trackGroup=new THREE.Group();scene.add(trackGroup);points=[];hazards=[];
+ // A fresh set of irregularly spaced, elevated waypoints creates a long, winding loop.
+ const count=17+Math.floor(rand()*8),controls=[];
+ const spin=rand()*Math.PI*2;
+ for(let i=0;i<count;i++){
+  const a=spin+i/count*Math.PI*2+(rand()-.5)*.16;
+  const radius=145+rand()*105;
+  controls.push(new THREE.Vector3(Math.cos(a)*radius+(rand()-.5)*45,19+rand()*30,Math.sin(a)*radius+(rand()-.5)*45));
+ }
+ const curve=new THREE.CatmullRomCurve3(controls,true,"catmullrom",.48);
+ for(let i=0;i<N;i++)points.push(curve.getPoint(i/N));
+ const v=[],idx=[],left=[],right=[];
+ for(let i=0;i<N;i++){
+  const p=points[i],t=points[(i+1)%N].clone().sub(points[(i-1+N)%N]).normalize();
+  const side=new THREE.Vector3(-t.z,0,t.x).normalize();
+  const a=p.clone().addScaledVector(side,W/2),b=p.clone().addScaledVector(side,-W/2);
+  v.push(a.x,a.y,a.z,b.x,b.y,b.z);left.push(a);right.push(b);
+  const j=((i+1)%N)*2,k=i*2;idx.push(k,j,k+1,k+1,j,j+1);
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();
+ const road=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x303943,roughness:.88,side:THREE.DoubleSide}));road.receiveShadow=true;trackGroup.add(road);
+ const edgeMat=new THREE.MeshStandardMaterial({color:0xf4e8bd}),railMat=new THREE.MeshStandardMaterial({color:0xffc94a,metalness:.25,roughness:.45});
+ for(const arr of [left,right]){
+  trackGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([...arr,arr[0]]),N*2,.22,7,false),edgeMat));
+ }
+ // Repeated supports make the height of the track obvious from a distance.
+ const supportMat=new THREE.MeshStandardMaterial({color:0x667786,metalness:.35,roughness:.55});
+ for(let i=0;i<N;i+=12){
+  const p=points[i],height=Math.max(4,p.y+1);
+  const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.65,.95,height,8),supportMat);
+  pillar.position.set(p.x,-1+height/2,p.z);pillar.castShadow=true;trackGroup.add(pillar);
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,.45,8),railMat);
+  cap.position.set(p.x,p.y-.05,p.z);trackGroup.add(cap);
+ }
+ const dashMat=new THREE.MeshStandardMaterial({color:0xffe8a0});
+ for(let i=0;i<N;i+=9){
+  const p=points[i],t=points[(i+1)%N].clone().sub(p);
+  const d=new THREE.Mesh(new THREE.BoxGeometry(.18,.06,2.5),dashMat);
+  d.position.set(p.x,p.y+.12,p.z);d.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(d);
+ }
+ // Random obstacle groups: cones, crates and lane-blocking barriers.
+ const coneMat=new THREE.MeshStandardMaterial({color:0xff762e,roughness:.8});
+ const crateMat=new THREE.MeshStandardMaterial({color:0xb8793d,roughness:.9});
+ const stripeMat=new THREE.MeshStandardMaterial({color:0xf3d34a});
+ let cursor=35;
+ while(cursor<N-25){
+  cursor+=18+Math.floor(rand()*25);
+  const p=points[cursor],t=points[(cursor+1)%N].clone().sub(points[(cursor-1+N)%N]).normalize();
+  const side=new THREE.Vector3(-t.z,0,t.x).normalize();
+  const lane=(rand()-.5)*W*.62;
+  const pos=p.clone().addScaledVector(side,lane);let mesh,radius=1.7;
+  const type=Math.floor(rand()*3);
+  if(type===0){
+   mesh=new THREE.Mesh(new THREE.ConeGeometry(1.05,2.5,7),coneMat);mesh.position.set(pos.x,pos.y+1.25,pos.z);radius=1.5;
+  }else if(type===1){
+   mesh=new THREE.Mesh(new THREE.BoxGeometry(2.6,2.3,2.6),crateMat);mesh.position.set(pos.x,pos.y+1.15,pos.z);mesh.rotation.y=rand()*Math.PI;radius=2;
+  }else{
+   mesh=new THREE.Mesh(new THREE.BoxGeometry(5.2,1.15,.65),stripeMat);mesh.position.set(pos.x,pos.y+.85,pos.z);mesh.rotation.y=Math.atan2(t.x,t.z);radius=3;
+  }
+  mesh.castShadow=true;mesh.receiveShadow=true;trackGroup.add(mesh);
+  hazards.push({position:pos,radius,hit:false});
+ }
+ // A few floating hoops add landmarks and make each generated route feel different.
+ const hoopMat=new THREE.MeshStandardMaterial({color:0x48d8ee,metalness:.45,roughness:.25,emissive:0x073b48});
+ for(let i=80+Math.floor(rand()*35);i<N;i+=125+Math.floor(rand()*55)){
+  const p=points[i],t=points[(i+1)%N].clone().sub(points[i-1]).normalize();
+  const hoop=new THREE.Mesh(new THREE.TorusGeometry(3.2,.28,10,28),hoopMat);
+  hoop.position.set(p.x,p.y+4.2,p.z);hoop.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(hoop);
+ }
+ const p=points[0],t=points[1].clone().sub(p),gate=new THREE.Group();
+ gate.position.copy(p);gate.rotation.y=Math.atan2(t.x,t.z);trackGroup.add(gate);
+ const gold=new THREE.MeshStandardMaterial({color:0xffd13c,metalness:.25});
+ for(const x of [-W/2,W/2]){const post=new THREE.Mesh(new THREE.BoxGeometry(.5,6,.5),gold);post.position.set(x,3,0);gate.add(post)}
+ const beam=new THREE.Mesh(new THREE.BoxGeometry(W+1, .6,.6),gold);beam.position.y=6;gate.add(beam);
+}function makeCar(name,color){const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.2,roughness:.4}),glass=new THREE.MeshStandardMaterial({color:0x213e55,metalness:.25,roughness:.2}),rubber=new THREE.MeshStandardMaterial({color:0x17191d});const body=new THREE.Mesh(new THREE.BoxGeometry(2.15,.7,4),paint);body.position.y=.78;body.castShadow=true;g.add(body);const cab=new THREE.Mesh(new THREE.BoxGeometry(1.55,.72,1.9),glass);cab.position.set(0,1.45,-.25);g.add(cab);for(const x of [-1.12,1.12])for(const z of [-1.25,1.25]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.28,12),rubber);w.rotation.z=Math.PI/2;w.position.set(x,.48,z);g.add(w)}scene.add(g);g.userData={name,speed:0,heading:0,progress:0};return g}
 function nearest(p){let d=Infinity,index=0;for(let i=0;i<N;i++){const x=p.distanceToSquared(points[i]);if(x<d){d=x;index=i}}return {distance:Math.sqrt(d),index,point:points[index]}}
 function place(c,lane=0){const p=points[0],t=points[1].clone().sub(p).normalize(),side=new THREE.Vector3(-t.z,0,t.x);c.position.copy(p).addScaledVector(side,lane);c.position.y=p.y+.15;c.rotation.y=Math.atan2(t.x,t.z);c.userData.heading=c.rotation.y;c.userData.speed=0}
 function setup(seedValue,network=false){makeTrack(seedValue);for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car)scene.remove(car);car=makeCar($("name").value.trim()||"Racer",0xffbd32);place(car,-2);lap=0;lastIndex=0;raceClock=0;done=false;mode=network?"network":"solo";$("menu").hidden=true;$("result").hidden=true;$("lap").textContent="LAP 1 / 3";$("net").textContent=network?(mode==="host"?"Hosting":"P2P connected"):"Solo race"}
