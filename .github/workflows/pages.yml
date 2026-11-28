@@ -28,10 +28,10 @@ jobs:
           retention-days: 1
       - id: deployment
         uses: actions/deploy-pages@v4
-  p2p-host-test:
+  p2p-integration-test:
     needs: deploy
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,26 +41,5 @@ jobs:
         run: npm install --no-save playwright
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Host from independent runner
-        env:
-          P2P_ROLE: host
-          P2P_ROOM_CODE: RR-CI-${{ github.run_id }}
-        run: node tests/p2p-self-test.mjs
-  p2p-join-test:
-    needs: deploy
-    runs-on: ubuntu-latest
-    timeout-minutes: 4
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Install Playwright
-        run: npm install --no-save playwright
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Join from a separate runner
-        env:
-          P2P_ROLE: join
-          P2P_ROOM_CODE: RR-CI-${{ github.run_id }}
+      - name: Test host and join in separate browser contexts
         run: node tests/p2p-self-test.mjs
