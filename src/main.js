@@ -227,7 +227,7 @@ function drive(dt){
  u.dashWasDown=dashDown;
  u.glideEnergy=THREE.MathUtils.clamp(u.glideEnergy??100,0,100);
  if(u.dashSmokeTimer>0){u.dashSmokeTimer-=dt;smokeClock+=dt;if(smokeClock>.035){spawnDashSmoke();smokeClock=0}}
- const rocketDown=!!(keys.Rocket1||keys.Digit1||keys.Numpad1||keys["1"]);
+ const rocketDown=!!(keys.Rocket1||keys.Digit1||keys.Numpad1||keys["1"]||keys.Space);
  if(rocketDown&&u.rocketFuel>0&&!u.rocketFlying){
   u.rocketFlying=true;u.falling=false;u.rocketVelocity=Math.max(u.rocketVelocity||0,18);
  }
@@ -266,7 +266,7 @@ function drive(dt){
  }
  u.glideEnergy=Math.min(100,(u.glideEnergy??100)+10*dt);u.rocketFuel=Math.min(100,(u.rocketFuel??100)+18*dt);
  const onMud=mudPatches.some(p=>car.position.distanceToSquared(p.position)<p.radius*p.radius);
- u.speed+=((forward?(onMud?13:34+upgradeStat("accel")*5):0)-(back?48:0)-(keys.Space?28:7))*dt;
+ u.speed+=((forward?(onMud?13:34+upgradeStat("accel")*5):0)-(back?48:0)-7)*dt;
  u.speed=THREE.MathUtils.clamp(u.speed,-12,onMud?25:76+upgradeStat("engine")*6);
  u.heading+=steer*(2.2+upgradeStat("handling")*.22)*THREE.MathUtils.clamp(Math.abs(u.speed)/18,.12,1)*dt*Math.sign(u.speed||1);
  car.position.x+=Math.sin(u.heading)*u.speed*dt;
