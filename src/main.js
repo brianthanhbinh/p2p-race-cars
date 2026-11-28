@@ -12,6 +12,7 @@ addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 let points=[],trackGroup=null,car=null,remotes=new Map(),peer=null,hostConn=null,links=[],mode="menu",seed=0,lap=0,lastIndex=0,raceClock=0,done=false,netClock=0,remoteId=0;
 const N=720,W=30,LAPS=3;
 let hazards=[],speedPads=[],mudPatches=[];
+let smokeParticles=[],smokeClock=0;
 
 const LEADERBOARD_KEY="random-rush-leaderboard-v1";
 function loadLeaderboard(){try{return JSON.parse(localStorage.getItem(LEADERBOARD_KEY)||"[]").filter(x=>x&&Number.isFinite(x.time)&&typeof x.name==="string").sort((a,b)=>a.time-b.time).slice(0,10)}catch{return []}}
@@ -148,8 +149,32 @@ function makeTrack(s){
 }function makeCar(name,color){const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.2,roughness:.4}),glass=new THREE.MeshStandardMaterial({color:0x213e55,metalness:.25,roughness:.2}),rubber=new THREE.MeshStandardMaterial({color:0x17191d});const body=new THREE.Mesh(new THREE.BoxGeometry(2.15,.7,4),paint);body.position.y=.78;body.castShadow=true;g.add(body);const cab=new THREE.Mesh(new THREE.BoxGeometry(1.55,.72,1.9),glass);cab.position.set(0,1.45,-.25);g.add(cab);for(const x of [-1.12,1.12])for(const z of [-1.25,1.25]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.28,12),rubber);w.rotation.z=Math.PI/2;w.position.set(x,.48,z);g.add(w)}scene.add(g);g.userData={name,speed:0,heading:0,progress:0};return g}
 function nearest(p){let d=Infinity,index=0;for(let i=0;i<N;i++){const dx=p.x-points[i].x,dz=p.z-points[i].z,x=dx*dx+dz*dz;if(x<d){d=x;index=i}}return {distance:Math.sqrt(d),index,point:points[index]}}
 function place(c,lane=0){const p=points[0],t=points[1].clone().sub(p).normalize(),side=new THREE.Vector3(-t.z,0,t.x);c.position.copy(p).addScaledVector(side,lane);c.position.y=p.y-.06;c.rotation.y=Math.atan2(t.x,t.z);c.userData.heading=c.rotation.y;c.userData.speed=0}
-function setup(seedValue,network=false){makeTrack(seedValue);for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car)scene.remove(car);car=makeCar($("name").value.trim()||"Racer",0xffbd32);place(car,-2);lap=0;lastIndex=0;raceClock=0;done=false;mode=network?"network":"solo";$("menu").hidden=true;$("result").hidden=true;$("lap").textContent="LAP 1 / 3";$("net").textContent=network?(mode==="host"?"Hosting":"P2P connected"):"Solo race"}
+function setup(seedValue,network=false){makeTrack(seedValue);for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car)scene.remove(car);car=makeCar($("name").value.trim()||"Racer",0xffbd32);place(car,-2);car.userData.glideEnergy=100;car.userData.dashCooldown=0;lap=0;lastIndex=0;raceClock=0;done=false;mode=network?"network":"solo";$("menu").hidden=true;$("result").hidden=true;$("lap").textContent="LAP 1 / 3";$("net").textContent=network?(mode==="host"?"Hosting":"P2P connected"):"Solo race"}
 function startSolo(){mode="solo";setup(Math.floor(Math.random()*0xffffffff),false);for(let i=0;i<3;i++){const ai=makeCar(["Comet","Drift","Turbo"][i],[0x45a5ff,0xf16b73,0x80d88b][i]);place(ai,(i+1)*2);ai.userData.ai=true;remotes.set("ai"+i,{mesh:ai,ai:true})}}
+function updateAbilityBars(u){
+ const dashMax=1.6-upgradeStat("dash")*.18,dashReady=1-THREE.MathUtils.clamp((u.dashCooldown||0)/dashMax,0,1);
+ $("dashFill").style.width=(dashReady*100)+"%";$("dashStatus").textContent=(u.dashCooldown||0)<=0?"READY":"RECHARGING";
+ const glide=THREE.MathUtils.clamp(u.glideEnergy??100,0,100);
+ $("glideFill").style.width=glide+"%";$("glideStatus").textContent=Math.round(glide)+"%";
+ $("glideFill").classList.toggle("empty",glide<1);
+}
+function spawnDashSmoke(){
+ if(!car)return;
+ const material=new THREE.MeshBasicMaterial({color:0xd7e0e5,transparent:true,opacity:.48,depthWrite:false});
+ const puff=new THREE.Mesh(new THREE.SphereGeometry(.42,7,6),material);
+ const h=car.userData.heading,side=(Math.random()-.5)*1.2;
+ puff.position.set(car.position.x-Math.sin(h)*2.1+Math.cos(h)*side,car.position.y+.35,car.position.z-Math.cos(h)*2.1-Math.sin(h)*side);
+ puff.userData={life:.65,maxLife:.65,driftX:(Math.random()-.5)*.7,driftZ:(Math.random()-.5)*.7};
+ scene.add(puff);smokeParticles.push(puff);
+}
+function updateSmoke(dt){
+ for(let i=smokeParticles.length-1;i>=0;i--){
+  const p=smokeParticles[i],u=p.userData;u.life-=dt;
+  p.position.x+=u.driftX*dt;p.position.y+=1.15*dt;p.position.z+=u.driftZ*dt;
+  const t=Math.max(0,u.life/u.maxLife);p.scale.setScalar(1+(1-t)*1.7);p.material.opacity=.48*t;
+  if(u.life<=0){scene.remove(p);p.geometry.dispose();p.material.dispose();smokeParticles.splice(i,1)}
+ }
+}
 function drive(dt){
  if(!car||!["solo","network","host"].includes(mode))return;
  const u=car.userData,forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight;
@@ -158,21 +183,31 @@ function drive(dt){
  u.padCooldown=Math.max(0,(u.padCooldown||0)-dt);
  u.dashCooldown=Math.max(0,(u.dashCooldown||0)-dt);
  const dashDown=!!keys.KeyQ;
- if(dashDown&&!u.dashWasDown&&u.dashCooldown<=0){u.speed=Math.min(100+upgradeStat("engine")*6,u.speed+34+upgradeStat("dash")*7);u.dashCooldown=1.6-upgradeStat("dash")*.18;}
+ if(dashDown&&!u.dashWasDown&&u.dashCooldown<=0){u.speed=Math.min(100+upgradeStat("engine")*6,u.speed+34+upgradeStat("dash")*7);u.dashCooldown=1.6-upgradeStat("dash")*.18;u.dashSmokeTimer=.62;}
  u.dashWasDown=dashDown;
+ u.glideEnergy=THREE.MathUtils.clamp(u.glideEnergy??100,0,100);
+ if(u.dashSmokeTimer>0){u.dashSmokeTimer-=dt;smokeClock+=dt;if(smokeClock>.035){spawnDashSmoke();smokeClock=0}}
  if(u.falling){
-  u.heading+=steer*1.35*dt*Math.sign(u.speed||1);
+  u.heading+=steer*2.35*dt*Math.sign(u.speed||1);
   u.speed*=Math.pow(.985,dt*60);
   car.position.x+=Math.sin(u.heading)*u.speed*dt;
   car.position.z+=Math.cos(u.heading)*u.speed*dt;
-  const gliding=!!keys.KeyE;
-  u.fallVelocity=(u.fallVelocity||0)-(gliding?4.5:24)*dt;
-  if(gliding)u.speed*=Math.pow(.997,dt*60);
+  const gliding=!!keys.KeyE&&u.glideEnergy>0;
+  if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-24*dt);
+  else u.glideEnergy=Math.min(100,u.glideEnergy+10*dt);
+  u.fallVelocity=(u.fallVelocity||0)-(gliding?1.8:24)*dt;
+  if(gliding){u.speed*=Math.pow(.999,dt*60);u.fallVelocity=Math.max(u.fallVelocity,-5.5);}
+  else u.fallVelocity=Math.max(u.fallVelocity,-32);
+
   car.position.y+=u.fallVelocity*dt;
-  car.rotation.y=u.heading;car.rotation.x=THREE.MathUtils.lerp(car.rotation.x,-.18,.06);
-  if(car.position.y < -45){place(car,-2);u.speed=0;u.falling=false;u.fallVelocity=0;u.obstacleCooldown=0;lastIndex=0;car.rotation.x=0}
-  $("speed").textContent=Math.round(Math.abs(u.speed)*3.6);return;
+  const landing=nearest(car.position);
+  if(gliding&&landing.distance<W*.5-1&&car.position.y<=landing.point.y+8&&car.position.y>=landing.point.y-2){
+   car.position.y=landing.point.y-.06;u.falling=false;u.fallVelocity=0;u.glideEnergy=Math.max(0,u.glideEnergy-8);car.rotation.x=0;lastIndex=landing.index;
+  }else car.rotation.x=THREE.MathUtils.lerp(car.rotation.x,-.18,.06);
+  if(u.falling&&car.position.y < -45){place(car,-2);u.speed=0;u.falling=false;u.fallVelocity=0;u.obstacleCooldown=0;lastIndex=0;car.rotation.x=0}
+  $("speed").textContent=Math.round(Math.abs(u.speed)*3.6);updateAbilityBars(u);return;
  }
+ u.glideEnergy=Math.min(100,(u.glideEnergy??100)+10*dt);
  const onMud=mudPatches.some(p=>car.position.distanceToSquared(p.position)<p.radius*p.radius);
  u.speed+=((forward?(onMud?13:34+upgradeStat("accel")*5):0)-(back?48:0)-(keys.Space?28:7))*dt;
  u.speed=THREE.MathUtils.clamp(u.speed,-12,onMud?25:76+upgradeStat("engine")*6);
@@ -188,7 +223,7 @@ function drive(dt){
   if(u.padCooldown===0){for(const p of speedPads){if(car.position.distanceToSquared(p.position)<p.radius*p.radius){u.speed=Math.min(76,u.speed+24);u.padCooldown=1.1;break}}}
   if(onMud)u.speed*=Math.pow(.965,dt*60);
  }
- car.rotation.y=u.heading;
+ car.rotation.y=u.heading;updateAbilityBars(u);
  if(lastIndex>N*.82&&track.index<N*.18&&u.speed>4){lap++;$("lap").textContent="LAP "+Math.min(lap+1,LAPS)+" / "+LAPS}
  lastIndex=track.index;$("speed").textContent=Math.round(Math.abs(u.speed)*3.6);
  if(lap>=LAPS&&!done){done=true;rewardRace();recordFinish();$("resultText").textContent="Finished in "+raceClock.toFixed(1)+" seconds. +100 coins";$("result").hidden=false}
@@ -202,5 +237,5 @@ function broadcast(){const players=[myState(),...Array.from(remotes.entries()).f
 function hostGame(){mode="host";setup(Math.floor(Math.random()*0xffffffff),true);mode="host";$("net").textContent="Starting host…";if(peer)peer.destroy();peer=new Peer();peer.on("open",id=>{$("share").hidden=false;$("share").innerHTML="<b>Share this code with friends:</b><br>"+id;$("net").textContent="Hosting · waiting for racers"});peer.on("connection",conn=>{links.push(conn);conn.on("open",()=>conn.send({type:"init",seed,name:car.userData.name}));conn.on("data",msg=>{if(msg.type==="player"){let r=remotes.get(msg.state.id);if(!r){r={mesh:makeCar(msg.state.name,0x42a5ff),ai:false};remotes.set(msg.state.id,r)}const s=msg.state;r.mesh.position.set(s.x,s.y,s.z);r.mesh.rotation.y=s.h}});conn.on("close",()=>{links=links.filter(x=>x!==conn)})});peer.on("error",e=>$("net").textContent="P2P error: "+e.type)}
 function joinGame(){const code=$("code").value.trim();if(!code){$("net").textContent="Enter a host code";return}if(peer)peer.destroy();peer=new Peer();$("net").textContent="Connecting…";peer.on("open",()=>{hostConn=peer.connect(code,{reliable:true});hostConn.on("open",()=>hostConn.send({type:"hello",name:$("name").value}));hostConn.on("data",msg=>{if(msg.type==="init"){setup(msg.seed,true);mode="network";$("net").textContent="P2P connected · "+msg.name}if(msg.type==="states")applyStates(msg.players)})});peer.on("error",e=>$("net").textContent="Connection failed: "+e.type)}
 renderLeaderboard();renderGarage();
-let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.04);last=now;if(car&&["solo","network","host"].includes(mode)){raceClock+=dt;drive(dt);if(mode==="solo")aiDrive(dt);if(mode==="network"){netClock+=dt;if(netClock>.05){sendToHost();netClock=0}}if(mode==="host"){netClock+=dt;if(netClock>.05){broadcast();netClock=0}}follow(dt)}renderer.render(scene,camera)}requestAnimationFrame(frame);
+let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.04);last=now;if(car&&["solo","network","host"].includes(mode)){raceClock+=dt;drive(dt);if(mode==="solo")aiDrive(dt);if(mode==="network"){netClock+=dt;if(netClock>.05){sendToHost();netClock=0}}if(mode==="host"){netClock+=dt;if(netClock>.05){broadcast();netClock=0}}follow(dt)}updateSmoke(dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
 $("solo").onclick=startSolo;$("host").onclick=hostGame;$("join").onclick=joinGame;$("again").onclick=()=>{if(mode==="host")hostGame();else startSolo()};
