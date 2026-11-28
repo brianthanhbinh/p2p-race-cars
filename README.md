@@ -1,26 +1,28 @@
 # Random Rush
 
-A 3D browser arcade racer: third-person chase camera, cars, deterministic procedural tracks, solo AI opponents, and browser-to-browser multiplayer using PeerJS/WebRTC.
+A 3D browser arcade racer with procedural tracks, solo AI, and browser-to-browser multiplayer.
 
-## Run
-Serve the repository root over HTTP. For example, with Python:
-`python -m http.server 8000`
-Then open http://localhost:8000.
+## Run locally
+
+1. Install Node.js.
+2. Run `npm install`.
+3. Run `npm start` to start the WebSocket signaling service on port 3001.
+4. In another terminal, run `python -m http.server 8000` from the repository root.
+5. Open `http://localhost:8000`.
+
+For local play, set `window.RANDOM_RUSH_SIGNAL_URL = "ws://localhost:3001"` before loading `src/main.js` (or temporarily change the default in `src/network.js`).
+
+## Multiplayer deployment
+
+The game remains a static site. Deploy the repository's signaling service separately on Render using the included `render.yaml` blueprint. The default browser endpoint is `wss://random-rush-signaling.onrender.com`; if Render assigns a different hostname, set `window.RANDOM_RUSH_SIGNAL_URL` to that service's `wss://...` URL in a small config script before `src/main.js`.
+
+The signaling service only exchanges WebRTC offers, answers, and ICE candidates. Car state, chat, and race messages travel directly between browsers over WebRTC data channels. STUN is configured; some restrictive networks may still require a TURN relay service.
 
 ## Controls
+
 - W / Up: accelerate
 - S / Down: brake / reverse
 - A / D or Left / Right: steer
-- Space: handbrake
-- R: restart with a new solo track
-
-## P2P
-1. One player selects **Host P2P** and shares the generated code.
-2. Other players paste the code and select **Join race**.
-3. The host sends a deterministic track seed; clients generate the same course locally.
-4. Players exchange car states over WebRTC, using PeerJS for signaling.
-
-This is an early playable prototype. The host relays car positions; it does not yet implement authoritative collision validation, matchmaking, reconnection, or anti-cheat. PeerJS's public signaling infrastructure is used for connection setup.
-
-## Deploy
-This is a static site and needs no build step. It can be deployed to GitHub Pages or another static host.
+- Q: dash
+- E: glide while falling
+- 1 / Space: rocket
