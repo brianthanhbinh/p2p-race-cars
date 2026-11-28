@@ -277,6 +277,7 @@ function drive(dt){
   const previousY=car.position.y;
   car.position.y+=u.rocketVelocity*dt;
   const landing=nearest(car.position),roadY=landing.point.y-.06;
+  if(landing.index>=N-12&&!done){done=true;rewardRace();recordFinish();$("resultText").textContent="You reached the finish! Time: "+raceClock.toFixed(1)+"s · +100 coins";$("result").hidden=false;}
   const overRoad=landing.distance<W*.5-.5;
   const crossedRoad=previousY>=roadY-.5&&car.position.y<=roadY+1.5;
   const nearRoadSurface=car.position.y>=roadY-1.5&&car.position.y<=roadY+1.5;
