@@ -461,11 +461,65 @@ function joinGame(){
  if(typeof window.Peer!=="function"){$("net").textContent="PeerJS failed to load. Refresh and try again.";return}
  if(peer){try{peer.destroy()}catch{}}
  if(hostConn){try{hostConn.close()}catch{}}
- links=[];hostConn=null;mode="network";$("net").textContent="Connecting to signaling…";
- try{createPeer()}catch(error){return}
- let connected=false;
- peer.on("open",()=>{if(connected)return;connected=true;$("net").textContent="Signaling connected · contacting room…";const conn=peer.connect("1ps2p-creative-"+code,{reliable:true});accept(conn)});
- peer.on("error",error=>{$("net").textContent="PeerJS error: "+(error.type||"unknown");console.error("[Random Rush P2P] join error",error)});
+ links=[];hostConn=null;remotes.clear();mode="network";
+ const targetId="1ps2p-creative-"+code;
+ let attemptPeer=null,attemptConn=null,finished=false,fallbackTimer=null;
+ $("net").textContent="Connecting to room…";
+ const clearAttempt=()=>{if(fallbackTimer){clearTimeout(fallbackTimer);fallbackTimer=null}};
+ const dispose=()=>{clearAttempt();if(attemptConn){try{attemptConn.close()}catch{}attemptConn=null}if(attemptPeer){try{attemptPeer.destroy()}catch{}attemptPeer=null}if(peer===attemptPeer)peer=null};
+ const connectAsClient=()=>{
+  if(finished)return;
+  clearAttempt();
+  if(attemptConn){try{attemptConn.close()}catch{}attemptConn=null}
+  if(attemptPeer){try{attemptPeer.destroy()}catch{}attemptPeer=null}
+  try{attemptPeer=createPeer();}catch(error){$("net").textContent="Could not start P2P connection";return}
+  peer=attemptPeer;
+  let opened=false;
+  attemptPeer.once("open",()=>{
+   if(finished||peer!==attemptPeer)return;
+   opened=true;$("net").textContent="Signaling ready · joining room…";
+   try{attemptConn=attemptPeer.connect(targetId,{reliable:true});accept(attemptConn)}catch(error){console.error("[Random Rush P2P] connect failed",error);$("net").textContent="Could not contact room"}
+   fallbackTimer=setTimeout(()=>{
+    if(finished||attemptConn?.open)return;
+    $("net").textContent="Room is slow to respond · checking host…";
+    const stalePeer=attemptPeer;
+    try{attemptConn?.close()}catch{}
+    try{stalePeer.destroy()}catch{}
+    if(peer===stalePeer)peer=null;
+    attemptConn=null;attemptPeer=null;
+    try{
+     attemptPeer=createPeer(targetId);
+     peer=attemptPeer;
+     attemptPeer.once("open",()=>{
+      if(finished||peer!==attemptPeer)return;
+      finished=true;clearAttempt();mode="host";setup(Math.floor(Math.random()*0xffffffff),true);mode="host";roomPhase="lobby";lobbyWorld=ensureLobby();moveToLobby(car,0);
+      $("lobbyPanel").hidden=false;$("hostStart").hidden=false;$("hostStart").disabled=false;$("hostStart").textContent="Start race";$("lobbyStatus").textContent="Room recovered · start when everyone is ready";
+      $("share").hidden=false;$("share").textContent="Room code · tell your friends: "+code;
+      $("roomCode").hidden=false;$("roomCode").textContent="ROOM CODE · SHARE WITH FRIENDS "+code;
+      $("net").textContent="Room recovered · hosting "+code;
+     });
+     attemptPeer.on("connection",accept);
+     attemptPeer.on("error",error=>{
+      if(finished)return;
+      console.warn("[Random Rush P2P] room recovery attempt",error);
+      if(error.type==="unavailable-id"){
+       clearAttempt();try{attemptPeer.destroy()}catch{}if(peer===attemptPeer)peer=null;
+       attemptPeer=null;
+       $("net").textContent="Host found · retrying direct connection…";
+       connectAsClient();
+      }else $("net").textContent="Room recovery failed · "+(error.type||"connection error");
+     });
+    }catch(error){$("net").textContent="Room recovery failed · "+(error.message||"unknown error")}
+   },1500);
+  });
+  attemptPeer.on("error",error=>{
+   if(finished||peer!==attemptPeer)return;
+   $("net").textContent="P2P error · "+(error.type||"unknown");
+   console.error("[Random Rush P2P] join error",error);
+  });
+  attemptPeer.on("disconnected",()=>{if(!finished&&attemptPeer&&!attemptPeer.destroyed){$("net").textContent="Signaling disconnected · reconnecting…";try{attemptPeer.reconnect()}catch(error){console.error(error)}}});
+ };
+ connectAsClient();
 }
 renderLeaderboard();renderGarage();
 let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.04);last=now;if(car&&["solo","network","host"].includes(mode)){if(mode==="solo"||roomPhase==="racing")raceClock+=dt;drive(dt);if(mode==="solo"){aiDrive(dt);resolveCarCollisions()}if(mode==="network"){netClock+=dt;if(netClock>.05){sendToHost();netClock=0}}if(mode==="host"){netClock+=dt;if(netClock>.05){updateMultiplayerRace();resolveCarCollisions();broadcast();netClock=0}}follow(dt)}updateSmoke(dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
