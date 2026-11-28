@@ -18,6 +18,7 @@ const server = http.createServer((req,res)=>{
 });
 
 let browser;
+const diagnostics=[];
 try{
   await new Promise(resolve=>server.listen(4173,"127.0.0.1",resolve));
   browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
@@ -25,26 +26,58 @@ try{
   const joinContext=await browser.newContext();
   const host=await hostContext.newPage();
   const join=await joinContext.newPage();
+  for(const [label,page] of [["host",host],["join",join]]){
+    page.on("pageerror",error=>diagnostics.push(label+" pageerror: "+error.message));
+    page.on("console",message=>{if(message.type()==="error")diagnostics.push(label+" console: "+message.text())});
+    page.on("requestfailed",request=>diagnostics.push(label+" request failed: "+request.url()+" · "+(request.failure()?.errorText||"unknown")));
+  }
 
   await Promise.all([
-    host.goto("http://127.0.0.1:4173"),
-    join.goto("http://127.0.0.1:4173")
+    host.goto("http://127.0.0.1:4173",{waitUntil:"domcontentloaded"}),
+    join.goto("http://127.0.0.1:4173",{waitUntil:"domcontentloaded"})
   ]);
+  await Promise.all([host,join].map(page=>page.waitForFunction(
+    ()=>typeof window.Peer==="function" && document.querySelector("#host")?.onclick!==null,
+    null,{timeout:30000}
+  )));
 
-  const room="rrci-"+Date.now().toString(36);
+  const room="rrci"+Date.now().toString(36);
   await host.locator("#hostId").fill(room);
   await host.locator("#host").click();
-  await host.waitForFunction(
-    code=>document.querySelector("#net").textContent.includes("Hosting · room "+code),
-    room,{timeout:25000}
-  );
+  try{
+    await host.waitForFunction(
+      code=>document.querySelector("#net").textContent.includes("Hosting · room "+code) ||
+        document.querySelector("#net").textContent.startsWith("P2P error:") ||
+        document.querySelector("#net").textContent.startsWith("PeerJS error:"),
+      room,{timeout:30000}
+    );
+  }catch{
+    const state=await host.locator("#net").textContent();
+    throw new Error("Host did not become ready. Status: "+state+
+      "; PeerJS: "+await host.evaluate(()=>typeof window.Peer)+
+      "; diagnostics: "+diagnostics.join(" | "));
+  }
+  const hostStatus=await host.locator("#net").textContent();
+  if(!hostStatus.includes("Hosting · room "+room))
+    throw new Error("Host failed: "+hostStatus+"; "+diagnostics.join(" | "));
 
   await join.locator("#code").fill(room);
   await join.locator("#join").click();
-  await join.waitForFunction(
-    ()=>document.querySelector("#net").textContent.includes("Connected · joining lobby"),
-    null,{timeout:45000}
-  );
+  try{
+    await join.waitForFunction(
+      ()=>document.querySelector("#net").textContent.includes("Connected · joining lobby") ||
+        document.querySelector("#net").textContent.startsWith("PeerJS error:") ||
+        document.querySelector("#net").textContent.startsWith("Room connection failed:") ||
+        document.querySelector("#net").textContent.startsWith("Timed out"),
+      null,{timeout:50000}
+    );
+  }catch{
+    throw new Error("Join did not finish. Status: "+await join.locator("#net").textContent()+
+      "; diagnostics: "+diagnostics.join(" | "));
+  }
+  const joinStatus=await join.locator("#net").textContent();
+  if(!joinStatus.includes("Connected · joining lobby"))
+    throw new Error("Join failed: "+joinStatus+"; "+diagnostics.join(" | "));
   await host.waitForFunction(
     ()=>document.querySelector("#net").textContent.includes("Player connected"),
     null,{timeout:15000}
@@ -55,6 +88,7 @@ try{
   await joinContext.close();
 }catch(error){
   console.error("FAIL: P2P host/join self-test",error);
+  if(diagnostics.length)console.error("Browser diagnostics:",diagnostics.join("\n"));
   process.exitCode=1;
 }finally{
   if(browser) await browser.close();
