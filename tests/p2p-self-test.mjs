@@ -50,12 +50,12 @@ try{
  if(racerCount!==2)throw new Error("Expected 2 racers (host + one joining tab), found "+racerCount);
  console.log("PASS: leaderboard contains exactly one entry for the joining tab.");
  // The same chat packet may arrive over both transports, but must render once.
- await join.locator("#chatInput").fill("dedupe-check");
- await join.locator("#chatSend").click();
- await host.waitForFunction(()=>document.querySelector("#chatMessages")?.textContent.includes("dedupe-check"),null,{timeout:15000});
- await host.waitForTimeout(1200);
- const chatCount=await host.locator("#chatMessages .chat-line").count();
- if(chatCount!==1)throw new Error("Expected 1 copy of the chat message, found "+chatCount);
+ await host.locator("#chatInput").fill("dedupe-check");
+ await host.locator("#chatSend").click();
+ await join.waitForFunction(()=>document.querySelector("#chatMessages")?.textContent.includes("dedupe-check"),null,{timeout:15000});
+ await join.waitForTimeout(1200);
+ const chatCount=await join.locator("#chatMessages .chat-line").count();
+ if(chatCount!==1)throw new Error("Expected 1 copy of the host chat message, found "+chatCount);
  console.log("PASS: duplicate transport delivery renders chat once.");
  if(diagnostics.length)throw new Error("Browser diagnostics: "+diagnostics.join("\n"));
 }catch(error){
