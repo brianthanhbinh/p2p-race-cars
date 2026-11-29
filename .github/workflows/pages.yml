@@ -2,9 +2,10 @@ name: Deploy Random Rush to GitHub Pages
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
-  actions: read
   contents: read
   pages: write
   id-token: write
@@ -12,7 +13,21 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check multiplayer files
+        run: |
+          node --input-type=module --check < src/network.js
+          node --input-type=module --check < src/main.js
+          node tests/p2p-smoke.mjs
   deploy:
+    needs: check
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -28,18 +43,3 @@ jobs:
           retention-days: 1
       - id: deployment
         uses: actions/deploy-pages@v4
-  p2p-integration-test:
-    needs: deploy
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Install Playwright
-        run: npm install --no-save playwright
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Test host and join in separate browser contexts
-        run: node tests/p2p-self-test.mjs

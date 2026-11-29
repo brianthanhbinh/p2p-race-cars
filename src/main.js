@@ -1,4 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+import { RandomRushPeer } from "./network.js";
 
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91d4e5);scene.fog=new THREE.Fog(0x91d4e5,110,330);
@@ -430,81 +431,26 @@ function addChatMessage(msg){if(!msg||typeof msg.text!=="string")return;const ro
 function sendChat(){const textValue=$("chatInput").value.trim().slice(0,180);if(!textValue||!["host","network"].includes(mode))return;const packet={type:"chat",name:car?.userData.name||"Racer",text:textValue};$("chatInput").value="";addChatMessage(packet);if(mode==="host")broadcast(packet);else send(hostConn,packet)}
 function leaveSession(){if(peer){try{peer.destroy()}catch{}}peer=null;hostConn=null;links=[];for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car){scene.remove(car);car=null}if(trackGroup){scene.remove(trackGroup);trackGroup=null}if(lobbyWorld){scene.remove(lobbyWorld);lobbyWorld=null}mode="menu";roomPhase="lobby";multiplayerFinished=false;$("menu").hidden=false;$("result").hidden=true;$("lobbyPanel").hidden=true;$("raceBoard").hidden=true;$("leaveSession").hidden=true;$("chatPanel").hidden=true;$("share").hidden=true;$("roomCode").hidden=true;$("net").textContent="Offline";$("speed").textContent="0";$("chatMessages").innerHTML=""}
 function awardMultiplayerPrizes(rows){if(mode!=="host"||multiplayerPrizesPaid)return;multiplayerPrizesPaid=true;const prizes=[150,100,50];rows.slice(0,3).forEach((r,i)=>{const amount=prizes[i];if(r.id==="host"){garage.coins+=amount}else{const conn=links.find(c=>c.peer===r.id);if(conn?.open)conn.send({type:"prize",amount,place:i+1})}});saveGarage();renderGarage();$("lobbyStatus").textContent="Rewards paid · 1st +150 · 2nd +100 · 3rd +50 coins"}
-// Match P2A's working WebRTC ICE setup. PeerJS's older bundled client
-// only uses STUN by default; TURN relay candidates are needed on networks
-// where direct browser-to-browser ICE negotiation cannot complete.
-function installWebRTCDiagnostics(){
- if(window.__rrWebRTCDiagnostics||typeof window.RTCPeerConnection!=="function")return;
- window.__rrWebRTCDiagnostics=true;
- const Native=window.RTCPeerConnection;
- window.RTCPeerConnection=new Proxy(Native,{
-  construct(target,args){
-   const pc=Reflect.construct(target,args);
-   const log=(event,extra={})=>{
-    const info={event,iceConnectionState:pc.iceConnectionState,iceGatheringState:pc.iceGatheringState,connectionState:pc.connectionState,...extra};
-    console.info("[Random Rush WebRTC]",info);
-    if(event==="iceconnectionstatechange"||event==="connectionstatechange"){
-     const status=$("net");
-     if(status&&["failed","disconnected","closed"].includes(pc.iceConnectionState)){
-      status.textContent="WebRTC "+pc.iceConnectionState+" · check F12 console";
-     }
-    }
-   };
-   pc.addEventListener("iceconnectionstatechange",()=>log("iceconnectionstatechange"));
-   pc.addEventListener("icegatheringstatechange",()=>log("icegatheringstatechange"));
-   pc.addEventListener("connectionstatechange",()=>log("connectionstatechange"));
-   pc.addEventListener("icecandidate",event=>{
-    if(event.candidate){
-     const candidate=event.candidate;
-     log("icecandidate",{candidateType:candidate.type,protocol:candidate.protocol,address:candidate.address||"(hidden)",url:candidate.url||""});
-    }else log("icecandidate-complete");
-   });
-   return pc;
-  }
- });
- console.info("[Random Rush WebRTC] diagnostics installed");
-}
+// PeerJS provides room signaling; multiplayer game packets use direct WebRTC data channels.
 function createPeer(...args){
- if(window.peerJsLoadFailed||typeof window.Peer!=="function"){$("net").textContent="PeerJS failed to load. Refresh and try again.";throw new Error("PeerJS is unavailable.")}
- const defaultIceServers=[
-  {urls:"stun:stun.l.google.com:19302"},
-  {urls:"stun:stun.cloudflare.com:3478"},
-  {urls:["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478"],username:"peerjs",credential:"peerjsp"}
- ];
- const last=args[args.length-1];
- const suppliedOptions=last&&typeof last==="object"&&!Array.isArray(last)?last:{};
- const suppliedConfig=suppliedOptions.config||{};
- const suppliedIceServers=Array.isArray(suppliedConfig.iceServers)?suppliedConfig.iceServers:[];
- const options={
-  ...suppliedOptions,
-  debug:suppliedOptions.debug??3,
-  config:{
-   ...suppliedConfig,
-   iceServers:[...defaultIceServers,...suppliedIceServers],
-   sdpSemantics:suppliedConfig.sdpSemantics||"unified-plan",
-   iceCandidatePoolSize:suppliedConfig.iceCandidatePoolSize||10
-  }
- };
- if(last===suppliedOptions&&args.length)args[args.length-1]=options;
- else args.push(options);
- console.info("[Random Rush P2P] ICE configuration enabled",{
-  stunServers:defaultIceServers.slice(0,2).map(server=>server.urls),
-  turnServers:defaultIceServers[2].urls,
-  candidatePoolSize:options.config.iceCandidatePoolSize
- });
- installWebRTCDiagnostics();
- peer=new window.Peer(...args);
+ const isHost=args.length>0;
+ const rawId=isHost?String(args[0]||""):"";
+ const room=isHost?rawId.replace(/^1ps2p-creative-/,""): "";
+ peer=new RandomRushPeer({role:isHost?"host":"guest",room});
  peer.on("open",()=>{$("net").textContent=mode==="host"?"Hosting · room ready":"Signaling connected · finding host"});
  peer.on("connection",accept);
- peer.on("disconnected",()=>{if(peer&&!peer.destroyed){$("net").textContent="Signaling disconnected · reconnecting…";try{peer.reconnect()}catch(error){console.error(error)}}});
- peer.on("error",error=>{$("net").textContent="P2P error: "+(error.type||"unknown");console.error("[Random Rush P2P] peer error",error)});
+ peer.on("disconnected",()=>{$("net").textContent="Signaling disconnected · refresh to reconnect";});
+ peer.on("error",error=>{
+  $("net").textContent="Network error · "+(error?.message||error?.type||"unknown");
+  console.error("[Random Rush Net] peer error",error);
+ });
  return peer;
 }
 function makeRoomCode(){const consonants="BCDFGHJKLMNPRSTVWZ",vowels="AEUY";let code="";for(let i=0;i<3;i++){code+=consonants[Math.floor(Math.random()*consonants.length)];code+=vowels[Math.floor(Math.random()*vowels.length)];}return code;}
 function hostGame(attempt=0){
  const requestedId=$("hostId").value.trim().toUpperCase();
  if(requestedId&&!/^[A-Z0-9_-]{3,24}$/.test(requestedId)){$("net").textContent="Room ID must be 3–24 letters, numbers, _ or -";return}
- if(typeof window.Peer!=="function"){$("net").textContent="PeerJS failed to load. Refresh and try again.";return}
+ 
  if(peer){try{peer.destroy()}catch{}}
  mode="host";setup(Math.floor(Math.random()*0xffffffff),true);mode="host";roomPhase="lobby";lobbyWorld=ensureLobby();moveToLobby(car,0);
  $("lobbyPanel").hidden=false;$("hostStart").hidden=false;$("hostStart").disabled=false;$("hostStart").textContent="Start race";$("lobbyStatus").textContent="Lobby open · start when everyone is ready";
@@ -519,7 +465,7 @@ function joinGame(){
  const code=$("code").value.trim().toUpperCase();
  if(!code){$("net").textContent="Enter a host code";return}
  if(!/^[A-Z0-9_-]{3,24}$/.test(code)){$("net").textContent="Invalid room ID";return}
- if(typeof window.Peer!=="function"){$("net").textContent="PeerJS failed to load. Refresh and try again.";return}
+ 
  if(peer){try{peer.destroy()}catch{}}
  if(hostConn){try{hostConn.close()}catch{}}
  links=[];hostConn=null;remotes.clear();mode="network";

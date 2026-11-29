@@ -1,32 +1,14 @@
 # Random Rush
 
-A 3D browser arcade racer with procedural tracks, solo AI, and browser-to-browser multiplayer.
-
-## Run locally
-
-Open the project with a local static web server, for example:
-
-```bash
-python -m http.server 8000
-```
-
-Then visit http://localhost:8000.
+Random Rush is a browser-based 3D racing game hosted on GitHub Pages.
 
 ## Multiplayer
 
-Multiplayer uses PeerJS and its public cloud signaling service. No separate Node.js signaling server or Render deployment is required.
+Multiplayer uses **PeerJS for signaling** and **WebRTC data channels for peer-to-peer gameplay**.
 
-- Host: choose a room ID or leave it blank for a generated code, then click **Host P2P**.
-- Join: enter the host's room code and click **Join room**.
-- Keep the host's browser open while playing.
+- PeerJS's public cloud helps players discover each other and exchange connection details.
+- After the connection is established, car positions, race updates, and chat travel directly between players over WebRTC.
+- There is no game server, WebSocket relay, Render service, or self-hosted backend in this project.
+- Direct connections can fail on networks that block WebRTC or cannot establish a usable ICE route. In that case, players need to try another network; the game does not relay gameplay through a server.
 
-PeerJS handles signaling; the game sends race data directly over WebRTC data connections. Some restrictive networks may still block direct peer connections.
-
-## Controls
-
-- W / Up: accelerate
-- S / Down: brake / reverse
-- A / D or Left / Right: steer
-- Q: dash
-- E: glide while falling
-- 1 / Space: rocket
+The PeerJS public cloud is an external service and its availability or free access is not guaranteed forever.
