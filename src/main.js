@@ -511,7 +511,7 @@ function joinGame(){
   $("net").textContent="Signaling disconnected · reconnecting…";
   try{joiningPeer.reconnect()}catch(error){fail("Could not reconnect to signaling server",error)}
  });
- joinTimer=setTimeout(()=>fail("Connection timed out · check the room code and try again"),15000);
+ joinTimer=setTimeout(()=>fail("Connection timed out after 60 seconds · make sure the host is still online and the room code is correct"),60000);
 }
 renderLeaderboard();renderGarage();
 let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.04);last=now;if(car&&["solo","network","host"].includes(mode)){if(mode==="solo"||roomPhase==="racing")raceClock+=dt;drive(dt);if(mode==="solo"){aiDrive(dt);resolveCarCollisions()}if(mode==="network"){netClock+=dt;if(netClock>.05){sendToHost();netClock=0}}if(mode==="host"){netClock+=dt;if(netClock>.05){updateMultiplayerRace();resolveCarCollisions();broadcast();netClock=0}}follow(dt)}updateSmoke(dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
