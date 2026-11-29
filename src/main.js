@@ -392,7 +392,8 @@ function openLocalTabLink(code){
 }
 function sendAction(message,target=null){
  const options=target?{target}:undefined;
- if(roomAction)roomAction.send(message,options).catch(error=>console.warn("[Random Rush P2P] send failed",error));
+ const isLocalTarget=typeof target==="string"&&target.startsWith("tab-");
+ if(roomAction&&!isLocalTarget)roomAction.send(message,options).catch(error=>console.warn("[Random Rush P2P] send failed",error));
  if(localChannel)localChannel.postMessage({kind:"data",from:localTabId,target,message});
 }
 function snapshot(){return {type:"snapshot",host:true,seed,phase:roomPhase,players:[myState(),...Array.from(remotes.entries()).filter(([,r])=>!r.ai).map(([id,r])=>({id,name:r.mesh.userData.name,x:r.mesh.position.x,y:r.mesh.position.y,z:r.mesh.position.z,h:r.mesh.rotation.y,finished:!!r.finished,finishTime:r.finishTime||0,waiting:!!r.waiting}))]}}
@@ -437,8 +438,8 @@ async function openRoom(code){
  });
  room.onError(error=>{
   console.error("[Random Rush P2P] Trystero error",error);
-  if(error.code==="relay-failed")$("net").textContent="Room discovery relay unavailable · retry";
-  else if(error.code==="peer-connect-failed")$("net").textContent="Peer found, but direct WebRTC connection failed";
+  if(error.code==="relay-failed")$("net").textContent="Signaling relay unavailable · same-device tabs can still link";
+  else if(error.code==="peer-connect-failed")$("net").textContent="WebRTC link failed · same-device tabs use the local tab link";
   else if(error.code==="room-full")$("net").textContent="Room is full";
   else $("net").textContent="P2P error · "+(error.code||"unknown");
  });
