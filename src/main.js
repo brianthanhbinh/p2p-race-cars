@@ -217,8 +217,37 @@ function makeTrack(s){
   for(const x of [-W/2,W/2]){const post=new THREE.Mesh(new THREE.BoxGeometry(.5,6,.5),gold);post.position.set(x,3,0);gate.add(post)}
   const beam=new THREE.Mesh(new THREE.BoxGeometry(W+1,.6,.6),gold);beam.position.y=6;gate.add(beam);
   if(finish){const flag=new THREE.Mesh(new THREE.BoxGeometry(W,2,.12),new THREE.MeshStandardMaterial({color:0xffffff}));flag.position.y=4.5;gate.add(flag);}
+ }}function makeCar(name,color,variant=0){
+ const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.2,roughness:.4}),glass=new THREE.MeshStandardMaterial({color:0x213e55,metalness:.25,roughness:.2}),rubber=new THREE.MeshStandardMaterial({color:0x17191d}),trim=new THREE.MeshStandardMaterial({color:0x202a32,metalness:.35,roughness:.5});
+ const styles=[
+  {body:[2.15,.7,4],cab:[1.55,.72,1.9],cabY:1.45,cabZ:-.25,wheelX:1.12,wheelZ:1.25},
+  {body:[2.35,.9,3.8],cab:[1.72,.9,1.85],cabY:1.62,cabZ:-.2,wheelX:1.2,wheelZ:1.18},
+  {body:[2.25,.62,4.35],cab:[1.45,.58,1.7],cabY:1.34,cabZ:-.35,wheelX:1.16,wheelZ:1.32},
+  {body:[1.95,.48,4.1],cab:[.92,.85,1.35],cabY:1.48,cabZ:-.15,wheelX:1.05,wheelZ:1.32},
+  {body:[2.05,.78,3.45],cab:[1.62,.78,1.65],cabY:1.52,cabZ:-.05,wheelX:1.08,wheelZ:1.05},
+  {body:[2.25,.82,4.15],cab:[1.55,.8,1.45],cabY:1.56,cabZ:.35,wheelX:1.16,wheelZ:1.25}
+ ];
+ const s=styles[Math.abs(variant)%styles.length],body=new THREE.Mesh(new THREE.BoxGeometry(...s.body),paint);
+ body.position.y=.78;body.castShadow=true;g.add(body);
+ const cab=new THREE.Mesh(new THREE.BoxGeometry(...s.cab),glass);cab.position.set(0,s.cabY,s.cabZ);cab.castShadow=true;g.add(cab);
+ if(variant%styles.length===1){
+  const rack=new THREE.Mesh(new THREE.BoxGeometry(1.8,.12,1.65),trim);rack.position.set(0,2.12,-.15);g.add(rack);
+  const bumper=new THREE.Mesh(new THREE.BoxGeometry(2.45,.22,.22),trim);bumper.position.set(0,.48,2.02);g.add(bumper);
+ }else if(variant%styles.length===2){
+  const spoiler=new THREE.Mesh(new THREE.BoxGeometry(1.8,.12,.45),paint);spoiler.position.set(0,1.45,-2.02);g.add(spoiler);
+  for(const x of [-.65,.65]){const support=new THREE.Mesh(new THREE.BoxGeometry(.1,.38,.1),trim);support.position.set(x,1.25,-1.95);g.add(support)}
+ }else if(variant%styles.length===3){
+  const wing=new THREE.Mesh(new THREE.BoxGeometry(2.8,.12,.65),trim);wing.position.set(0,.72,-2.25);g.add(wing);
+  const nose=new THREE.Mesh(new THREE.BoxGeometry(1.3,.18,1.15),paint);nose.position.set(0,.72,2.35);g.add(nose);
+ }else if(variant%styles.length===4){
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(1.25,.12,1.15),paint);roof.position.set(0,1.98,-.1);g.add(roof);
+ }else if(variant%styles.length===5){
+  const bed=new THREE.Mesh(new THREE.BoxGeometry(1.55,.12,1.05),trim);bed.position.set(0,1.22,-1.35);g.add(bed);
+  for(const x of [-.78,.78]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.1,.35,1.15),paint);rail.position.set(x,1.35,-1.35);g.add(rail)}
  }
-}function makeCar(name,color){const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.2,roughness:.4}),glass=new THREE.MeshStandardMaterial({color:0x213e55,metalness:.25,roughness:.2}),rubber=new THREE.MeshStandardMaterial({color:0x17191d});const body=new THREE.Mesh(new THREE.BoxGeometry(2.15,.7,4),paint);body.position.y=.78;body.castShadow=true;g.add(body);const cab=new THREE.Mesh(new THREE.BoxGeometry(1.55,.72,1.9),glass);cab.position.set(0,1.45,-.25);g.add(cab);for(const x of [-1.12,1.12])for(const z of [-1.25,1.25]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.28,12),rubber);w.rotation.z=Math.PI/2;w.position.set(x,.48,z);g.add(w)}scene.add(g);g.userData={name,speed:0,heading:0,progress:0};return g}
+ for(const x of [-s.wheelX,s.wheelX])for(const z of [-s.wheelZ,s.wheelZ]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.28,12),rubber);w.rotation.z=Math.PI/2;w.position.set(x,.48,z);g.add(w)}
+ scene.add(g);g.userData={name,speed:0,heading:0,progress:0,variant:Math.abs(variant)%styles.length};return g
+}
 function nearest(p){
  let best=Infinity,bestIndex=0,bestPoint=points[0];
  for(let i=0;i<N-1;i++){
@@ -241,7 +270,7 @@ function ensureLobby(){if(lobbyWorld)scene.remove(lobbyWorld);const p=lobbyPosit
 let lobbyWorld=null;
 function resetAbilities(c){const u=c.userData;u.glideEnergy=100;u.rocketFuel=45+upgradeStat("rocket")*12;u.rocketVelocity=0;u.rocketFlying=false;u.falling=false;u.dashMaxCharges=1+upgradeStat("dash");u.dashCharges=u.dashMaxCharges;u.dashCooldown=0;u.obstacleCooldown=0;u.padCooldown=0}
 function setup(seedValue,network=false){multiplayerFinished=false;multiplayerFinal=[];multiplayerPrizesPaid=false;roomPhase=network?"lobby":"racing";$("raceBoard").hidden=true;$("finalStandings").hidden=true;$("lobbyPanel").hidden=!network;$("lobbyFinal").hidden=true;makeTrack(seedValue);for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car)scene.remove(car);$("roomCode").hidden=true;car=makeCar($("name").value.trim()||"Racer",0xffbd32);place(car,-2);resetAbilities(car);lap=0;lastIndex=0;raceClock=0;done=false;mode=network?"network":"solo";$("menu").hidden=true;$("result").hidden=true;$("lobbyPanel").hidden=!network;$("chatPanel").hidden=!network;$("leaveSession").hidden=false;$("lap").textContent="LONG TRACK";$("net").textContent=network?(mode==="host"?"Hosting":"P2P connected"):"Solo race"}
-function startSolo(){mode="solo";setup(Math.floor(Math.random()*0xffffffff),false);for(let i=0;i<3;i++){const ai=makeCar(["Comet","Drift","Turbo"][i],[0x45a5ff,0xf16b73,0x80d88b][i]);place(ai,(i+1)*2);ai.userData.ai=true;remotes.set("ai"+i,{mesh:ai,ai:true})}}
+function startSolo(){mode="solo";setup(Math.floor(Math.random()*0xffffffff),false);const opponents=[["Comet",0x45a5ff],["Drift",0xf16b73],["Turbo",0x80d88b],["Rally",0xffc14d],["Viper",0xb28cff],["Bolt",0x36d6c3],["Pickup",0xd58b55]];for(let i=0;i<opponents.length;i++){const [name,color]=opponents[i],ai=makeCar(name,color,i+1);place(ai,(i+1)*2);ai.userData.ai=true;remotes.set("ai"+i,{mesh:ai,ai:true})}}
 function updateAbilityBars(u){
  const dashMax=u.dashMaxCharges||1,dashCharges=THREE.MathUtils.clamp(u.dashCharges??dashMax,0,dashMax),dashReady=dashCharges/dashMax;
  $("dashFill").style.width=(dashReady*100)+"%";$("dashStatus").textContent=dashCharges+"/"+dashMax+" CHARGES";
@@ -437,8 +466,7 @@ async function openRoom(code){
   removeRemote(peerId);
   if(mode==="host"){broadcast({type:"leave",id:peerId});$("net").textContent="Player disconnected"}
   else if(peerId===hostPeerId){removeRemote("host");hostPeerId=null;$("net").textContent="Host disconnected"}
- });
- room.onError(error=>{
+ }); room.onError(error=>{
   console.error("[Random Rush P2P] Trystero error",error);
   const localLinkReady=mode==="host"?Array.from(remotes.keys()).some(id=>id.startsWith("tab-")):!!(mode==="network"&&hostPeerId?.startsWith("tab-"));
   if(error.code==="relay-failed"&&!localLinkReady)$("net").textContent="Signaling relay unavailable · same-device tabs can still link";
