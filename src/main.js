@@ -63,45 +63,70 @@ function upgradeCost(item){return Math.ceil(item.base*carProfile().cost*(garage.
 function selectCarTier(tier){tier=Math.max(1,Math.min(50,Number(tier)||1));if(!garage.ownedTiers.includes(tier))return;garage.carLevels[garage.selectedTier]={...garage.levels};garage.selectedTier=tier;garage.levels=clampUpgradeLevels(garage.carLevels[garage.selectedTier]||emptyUpgradeLevels(),garage.selectedTier);saveGarage();renderGarage();renderCarStats()}
 function renderCarStats(){const profile=carProfile(),el=$("carStats");if(el)el.textContent="Top speed "+profile.topSpeed+" · Acceleration "+profile.acceleration+" · Handling "+profile.handling.toFixed(2)+" · Upgrade cost ×"+profile.cost.toFixed(2)}
 
-function carPreviewSvg(tier){
- if(tier>=13){
-  const n=tier-13,seed=tier*37;
-  const hue=(tier*47+18)%360,accent="hsl("+hue+",88%,62%)",trim="hsl("+((hue+48)%360)+",95%,72%)";
-  const points=[
-   [50,5+(n%5)*.7],[65+(n%4)*1.5,13+(n%3)*2],[77-(n%3)*1.2,31+(n%4)],[72+(n%5),76-(n%3)*2],
-   [61+(n%4),94-(n%5)],[39-(n%4),94-(n%5)],[28-(n%5),76-(n%3)*2],[23+(n%3)*1.2,31+(n%4)],[35-(n%4)*1.5,13+(n%3)*2]
-  ];
-  const body=points.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ")+"Z";
-  const roofW=22+(n%6)*2.1,roofX=(100-roofW)/2,roofY=27+(n%4)*2;
-  const roofH=37+(n%5)*2;
-  const style=n%6;
-  let detail="";
-  if(style===0)detail="<path d='M50 12 L50 87' stroke='"+trim+"' stroke-width='4'/><path d='M31 76 L69 76' stroke='#fff' stroke-opacity='.65' stroke-width='2'/>";
-  if(style===1)detail="<path d='M29 34 L71 34 M27 68 L73 68' stroke='"+trim+"' stroke-width='4'/><circle cx='50' cy='51' r='7' fill='"+trim+"'/>";
-  if(style===2)detail="<path d='M34 20 L66 20 L72 28 L28 28Z' fill='"+trim+"'/><path d='M34 80 L66 80 L60 89 L40 89Z' fill='"+trim+"'/>";
-  if(style===3)detail="<path d='M31 43 L42 49 L31 56 M69 43 L58 49 L69 56' fill='none' stroke='"+trim+"' stroke-width='4' stroke-linecap='round'/>";
-  if(style===4)detail="<path d='M35 17 L42 22 L58 22 L65 17 M34 82 L43 87 L57 87 L66 82' fill='none' stroke='"+trim+"' stroke-width='4'/><path d='M38 58 L62 58' stroke='#fff' stroke-width='2'/>";
-  if(style===5)detail="<path d='M28 38 L72 38 M30 45 L70 45 M32 52 L68 52' stroke='"+trim+"' stroke-width='2.5'/><path d='M37 72 L63 72' stroke='#fff' stroke-width='3'/>";
-  const aero=n%3===0?"<path d='M25 17 L75 17 L69 10 L31 10Z' fill='#18283a' stroke='"+trim+"' stroke-width='2'/>":"";
-  const side=n%2===0?"<path d='M27 30 L33 36 L33 67 L27 73 M73 30 L67 36 L67 67 L73 73' fill='none' stroke='"+trim+"' stroke-width='2.5'/>":"";
-  const label=String(tier).padStart(2,"0");
-  const glass="M"+roofX+" "+roofY+" Q50 "+(roofY-5)+" "+(100-roofX)+" "+roofY+" L"+(100-roofX-2)+" "+(roofY+roofH)+" Q50 "+(roofY+roofH+5)+" "+(roofX+2)+" "+(roofY+roofH)+"Z";
-  return "<svg class='car-preview' viewBox='0 0 100 100' role='img' aria-label='Tier "+tier+" car preview'><defs><linearGradient id='paint"+tier+"' x1='0' y1='0' x2='1' y2='1'><stop stop-color='"+trim+"'/><stop offset='1' stop-color='"+accent+"'/></linearGradient></defs><ellipse cx='50' cy='53' rx='42' ry='47' fill='#020b15' opacity='.4'/><g fill='#080f19' stroke='#8395a6' stroke-width='1'><rect x='14' y='27' width='15' height='22' rx='4'/><rect x='71' y='27' width='15' height='22' rx='4'/><rect x='14' y='64' width='15' height='22' rx='4'/><rect x='71' y='64' width='15' height='22' rx='4'/></g>"+aero+"<path d='"+body+"' fill='url(#paint"+tier+")' stroke='#f3fbff' stroke-opacity='.85' stroke-width='1.8'/>"+side+"<path d='"+glass+"' fill='#142a40' stroke='#b8e8ff' stroke-opacity='.75' stroke-width='1.5'/>"+detail+"<path d='M39 9 L61 9' stroke='#fff' stroke-width='2.5' stroke-linecap='round'/><path d='M37 91 L63 91' stroke='"+trim+"' stroke-width='3' stroke-linecap='round'/><text x='50' y='54' text-anchor='middle' font-size='8' font-weight='900' fill='#ffffff' opacity='.8'>"+label+"</text></svg>";
+const garagePreviewCache=new Map();
+let garagePreviewRenderer=null;
+function renderGarageCar3D(tier){
+ if(garagePreviewCache.has(tier))return garagePreviewCache.get(tier);
+ if(!garagePreviewRenderer){
+  garagePreviewRenderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});
+  garagePreviewRenderer.setSize(256,160,false);
+  garagePreviewRenderer.setPixelRatio(1);
+  garagePreviewRenderer.outputColorSpace=THREE.SRGBColorSpace;
+  garagePreviewRenderer.shadowMap.enabled=true;
  }
- const bodies=[
-  "M50 8 C66 8 72 19 72 34 L68 73 Q66 88 50 91 Q34 88 32 73 L28 34 C28 19 34 8 50 8Z",
-  "M50 7 C69 7 76 20 76 38 L72 77 Q69 91 50 93 Q31 91 28 77 L24 38 C24 20 31 7 50 7Z",
-  "M50 10 L69 15 L77 34 L72 77 L62 91 L38 91 L28 77 L23 34 L31 15Z",
-  "M50 5 L66 13 L73 29 L69 80 L60 94 L40 94 L31 80 L27 29 L34 13Z",
-  "M50 8 L70 14 L76 31 L72 82 L63 92 L37 92 L28 82 L24 31 L30 14Z",
-  "M50 4 L68 12 L78 30 L73 83 L62 95 L38 95 L27 83 L22 30 L32 12Z",
-  "M50 3 L64 10 L75 25 L72 83 L62 96 L38 96 L28 83 L25 25 L36 10Z"
- ];
- const colors=["#58c9ff","#70e0a0","#ffad55","#d58cff","#ff727d","#ffd65b","#ffffff","#ff4fa3","#50b6ff","#ff8c42","#9cff50","#b68cff"];
- const accent=colors[tier-1]||colors[0],body=bodies[tier-1]||bodies[0];
- const roof=tier===3||tier===6?"<path d='M35 34 L65 34 L63 65 L37 65Z' fill='#172a40'/>":"<path d='M37 29 Q50 23 63 29 L61 68 Q50 74 39 68Z' fill='#172a40'/>";
- const extra=tier===4?"<path d='M30 15 L50 5 L70 15' fill='none' stroke='"+accent+"' stroke-width='3'/>":tier===5?"<rect x='36' y='69' width='28' height='13' rx='2' fill='#263b50'/>":tier===7||tier>=10?"<path d='M27 23 L73 23 M27 78 L73 78' stroke='"+accent+"' stroke-width='3'/>":"";
- return "<svg class='car-preview' viewBox='0 0 100 100' role='img' aria-label='Tier "+tier+" car preview'><ellipse cx='50' cy='53' rx='39' ry='47' fill='#071421' opacity='.28'/><g fill='#101a27'><rect x='18' y='27' width='12' height='20' rx='4'/><rect x='70' y='27' width='12' height='20' rx='4'/><rect x='18' y='65' width='12' height='20' rx='4'/><rect x='70' y='65' width='12' height='20' rx='4'/></g><path d='"+body+"' fill='"+accent+"' stroke='#ffffff' stroke-opacity='.7' stroke-width='2'/>"+roof+"<path d='M40 15 L60 15 M40 84 L60 84' stroke='#fff4c8' stroke-width='3' stroke-linecap='round'/>"+extra+"</svg>";
+ const previewScene=new THREE.Scene();previewScene.background=new THREE.Color(0x142438);
+ previewScene.add(new THREE.HemisphereLight(0xe5f5ff,0x29394c,2.1));
+ const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(4,8,6);key.castShadow=true;previewScene.add(key);
+ const rim=new THREE.DirectionalLight(0x68cfff,1.1);rim.position.set(-5,4,-5);previewScene.add(rim);
+ const camera3d=new THREE.PerspectiveCamera(34,256/160,.1,50);camera3d.position.set(6.6,5.1,7.2);camera3d.lookAt(0,.75,0);
+ const n=tier-1,hue=(tier*47+18)%360,paintColor=new THREE.Color().setHSL(hue/360,.78,.53);
+ const paint=new THREE.MeshStandardMaterial({color:paintColor,metalness:.48,roughness:.3});
+ const trim=new THREE.MeshStandardMaterial({color:0x172333,metalness:.35,roughness:.48});
+ const glass=new THREE.MeshStandardMaterial({color:0x17364c,metalness:.45,roughness:.18});
+ const rubber=new THREE.MeshStandardMaterial({color:0x10151b,roughness:.92});
+ const alloy=new THREE.MeshStandardMaterial({color:0xb8c8d4,metalness:.8,roughness:.24});
+ const accent=new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(((hue+48)%360)/360,.92,.67),metalness:.4,roughness:.3});
+ const model=new THREE.Group();previewScene.add(model);
+ const style=n%6,wide=1.75+(n%4)*.12,length=3.35+(n%5)*.17,low=style===2||style===3;
+ const body=new THREE.Mesh(new THREE.BoxGeometry(wide,low?.48:.66,length),paint);body.position.y=.72;body.castShadow=true;body.receiveShadow=true;model.add(body);
+ const hood=new THREE.Mesh(new THREE.BoxGeometry(wide*.94,.13,length*.31),accent);hood.position.set(0,.98,length*.29);model.add(hood);
+ const cabinW=wide*(style===3?.57:.72),cabinH=style===2?.48:.68,cabinL=style===4?1.15:1.55;
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(cabinW,cabinH,cabinL),glass);cabin.position.set(0,1.22,style===5?-.12:-.18);cabin.castShadow=true;model.add(cabin);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(cabinW*.82,.1,cabinL*.7),paint);roof.position.set(0,1.22+cabinH/2+.045,cabin.position.z);model.add(roof);
+ const bumper=new THREE.Mesh(new THREE.BoxGeometry(wide*1.08,.2,.18),trim);bumper.position.set(0,.48,length/2+.05);model.add(bumper);
+ const rearBumper=bumper.clone();rearBumper.position.z=-length/2-.05;model.add(rearBumper);
+ for(const x of [-1,1]){
+  for(const z of [-length*.32,length*.32]){
+   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.25,18),rubber);wheel.rotation.z=Math.PI/2;wheel.position.set(x*(wide*.53),.48,z);wheel.castShadow=true;model.add(wheel);
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.265,12),alloy);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);model.add(hub);
+  }
+ }
+ if(style===1||style===5){
+  const rack=new THREE.Mesh(new THREE.BoxGeometry(wide*.8,.12,1.05),trim);rack.position.set(0,1.72,-.15);model.add(rack);
+  for(const x of [-.55,.55]){const bar=new THREE.Mesh(new THREE.BoxGeometry(.08,.12,1.15),accent);bar.position.set(x,1.78,-.15);model.add(bar)}
+ }else if(style===2||style===3){
+  const spoiler=new THREE.Mesh(new THREE.BoxGeometry(wide*1.05,.12,.42),accent);spoiler.position.set(0,1.42,-length*.47);model.add(spoiler);
+  for(const x of [-.62,.62]){const support=new THREE.Mesh(new THREE.BoxGeometry(.09,.34,.1),trim);support.position.set(x,1.24,-length*.45);model.add(support)}
+ }else if(style===4){
+  const roofPod=new THREE.Mesh(new THREE.BoxGeometry(.55,.22,.5),accent);roofPod.position.set(0,1.75,-.1);model.add(roofPod);
+ }
+ const stripeCount=1+(n%3);
+ for(let i=0;i<stripeCount;i++){
+  const stripe=new THREE.Mesh(new THREE.BoxGeometry(.075,.025,length*.65),accent);stripe.position.set((i-(stripeCount-1)/2)*.22,1.055,.02);model.add(stripe);
+ }
+ if(tier>=13){
+  const blade=new THREE.Mesh(new THREE.BoxGeometry(wide*1.12,.1,.24),tier%2?accent:trim);blade.position.set(0,.65,length*.53);model.add(blade);
+  if(tier%4===0){const pod=new THREE.Mesh(new THREE.BoxGeometry(.28,.3,.7),accent);pod.position.set(0,1.15,-length*.35);model.add(pod)}
+ }
+ model.rotation.y=-.42;
+ garagePreviewRenderer.render(previewScene,camera3d);
+ const imageUrl=garagePreviewRenderer.domElement.toDataURL("image/png");
+ garagePreviewCache.set(tier,imageUrl);
+ previewScene.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});
+ return imageUrl;
+}
+function carPreviewSvg(tier){
+ return "<img class='car-preview-3d' src='"+renderGarageCar3D(tier)+"' alt='3D model of tier "+tier+" car' loading='lazy'>";
 }
 function renderGarage(){
  const coins=$("garageCoins"),list=$("upgradeList"),shop=$("carShop");if(!coins||!list||!shop)return;
