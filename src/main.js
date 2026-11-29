@@ -369,6 +369,7 @@ let lobbyWorld=null;
 function resetAbilities(c){const u=c.userData;u.glideEnergy=100;u.rocketFuel=37+upgradeStat("rocket");u.rocketVelocity=0;u.rocketFlying=false;u.falling=false;u.dashMaxCharges=1+upgradeStat("dash");u.dashCharges=u.dashMaxCharges;u.dashCooldown=0;u.obstacleCooldown=0;u.padCooldown=0}
 let sandboxWorld=null;
 function setup(seedValue,network=false){
+ floor.visible=true;
  if(sandboxWorld){scene.remove(sandboxWorld);sandboxWorld.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});sandboxWorld=null;}peerToTab.clear();seenChats.clear();multiplayerFinished=false;multiplayerFinal=[];multiplayerPrizesPaid=false;roomPhase=network?"lobby":"racing";$("raceBoard").hidden=true;$("finalStandings").hidden=true;$("lobbyPanel").hidden=!network;$("lobbyFinal").hidden=true;makeTrack(seedValue);for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car)scene.remove(car);$("roomCode").hidden=true;const playerTier=garage.selectedTier,playerColors=[0xffbd32,0x45a5ff,0xf16b73,0x80d88b,0xffc14d,0xb28cff,0x36d6c3,0xff4fa3,0x50b6ff,0xff8c42,0x9cff50,0xb68cff];const playerColor=playerColors[(playerTier-1)%playerColors.length];car=makeCar($("name").value.trim()||"Racer",playerColor,playerTier-1);place(car,-2);resetAbilities(car);lap=0;lastIndex=0;raceClock=0;done=false;mode=network?"network":"solo";$("menu").hidden=true;$("result").hidden=true;$("lobbyPanel").hidden=!network;$("chatPanel").hidden=!network;$("leaveSession").hidden=false;$("lap").textContent="LONG TRACK";$("net").textContent=network?(mode==="host"?"Hosting":"P2P connected"):"Solo race"}
 function startSolo(){mode="solo";setup(Math.floor(Math.random()*0xffffffff),false);const opponents=[["Tier 1 Car",0x45a5ff,-7,1],["Tier 2 Car",0xf16b73,0,2],["Tier 3 Car",0x80d88b,7,3]];for(let i=0;i<opponents.length;i++){const [name,color,lane,tier]=opponents[i],ai=makeCar(name,color,tier-1);place(ai,lane);ai.userData.ai=true;ai.userData.tier=tier;remotes.set("ai"+i,{mesh:ai,ai:true})}}
 function resetSandbox(){
@@ -379,6 +380,7 @@ function resetSandbox(){
 }
 function startSandbox(){
  if(room)leaveSession();
+ floor.visible=false;
  for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();
  if(trackGroup){scene.remove(trackGroup);trackGroup=null}
  points=[];hazards=[];speedPads=[];mudPatches=[];fenceSegments=[];
@@ -708,7 +710,7 @@ async function leaveSession(){
  if(room){try{await room.leave()}catch(error){console.warn("[Random Rush P2P] room cleanup failed",error)}}
  room=null;roomAction=null;peerToTab.clear();seenChats.clear();localPeerId=null;hostPeerId=null;if(joinTimer){clearTimeout(joinTimer);joinTimer=null}
  for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();
- if(car){scene.remove(car);car=null}if(trackGroup){scene.remove(trackGroup);trackGroup=null}if(lobbyWorld){scene.remove(lobbyWorld);lobbyWorld=null}
+ if(car){scene.remove(car);car=null}if(trackGroup){scene.remove(trackGroup);trackGroup=null}if(lobbyWorld){scene.remove(lobbyWorld);lobbyWorld=null}if(sandboxWorld){scene.remove(sandboxWorld);sandboxWorld=null}floor.visible=true
  mode="menu";roomPhase="lobby";multiplayerFinished=false;$("menu").hidden=false;$("result").hidden=true;$("lobbyPanel").hidden=true;$("raceBoard").hidden=true;$("leaveSession").hidden=true;$("chatPanel").hidden=true;$("share").hidden=true;$("roomCode").hidden=true;$("net").textContent="Offline";$("speed").textContent="0";$("chatMessages").innerHTML="";
 }
 function awardMultiplayerPrizes(rows){
