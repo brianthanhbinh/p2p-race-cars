@@ -49,13 +49,15 @@ const UPGRADE_TYPES=[
  {id:"armor",name:"Reinforced Bumper",desc:"Reduce speed lost when hitting obstacles",base:150}
 ];
 function emptyUpgradeLevels(){return Object.fromEntries(UPGRADE_TYPES.map(x=>[x.id,0]))}
-function loadGarage(){try{const v=JSON.parse(localStorage.getItem(GARAGE_KEY)||"null"),selectedTier=Math.max(1,Math.min(12,Number(v?.selectedTier)||1)),legacy=v?.levels||emptyUpgradeLevels(),carLevels=v?.carLevels||{},ownedTiers=Array.from(new Set([1,selectedTier,...(Array.isArray(v?.ownedTiers)?v.ownedTiers:[])].map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=12)));return {coins:Math.max(0,Number.isFinite(Number(v?.coins))?Number(v.coins):250),selectedTier,ownedTiers,carLevels,levels:Object.fromEntries(UPGRADE_TYPES.map(x=>[x.id,Math.max(0,Math.min(5,Number((carLevels[selectedTier]||legacy)[x.id])||0))]))}}catch{return {coins:250,selectedTier:1,ownedTiers:[1],carLevels:{},levels:emptyUpgradeLevels()}}}
+function upgradeLimit(tier=garage?.selectedTier||1){return Math.max(3,Math.min(14,Number(tier)||1)+2)}
+function clampUpgradeLevels(levels,tier){const cap=upgradeLimit(tier);return Object.fromEntries(UPGRADE_TYPES.map(x=>[x.id,Math.max(0,Math.min(cap,Math.floor(Number(levels?.[x.id])||0)))]))}
+function loadGarage(){try{const v=JSON.parse(localStorage.getItem(GARAGE_KEY)||"null"),selectedTier=Math.max(1,Math.min(12,Number(v?.selectedTier)||1)),legacy=v?.levels||emptyUpgradeLevels(),carLevels=v?.carLevels||{},ownedTiers=Array.from(new Set([1,selectedTier,...(Array.isArray(v?.ownedTiers)?v.ownedTiers:[])].map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=12)));return {coins:Math.max(0,Number.isFinite(Number(v?.coins))?Number(v.coins):250),selectedTier,ownedTiers,carLevels,levels:clampUpgradeLevels(carLevels[selectedTier]||legacy,selectedTier)}}catch{return {coins:250,selectedTier:1,ownedTiers:[1],carLevels:{},levels:emptyUpgradeLevels()}}}
 let garage=loadGarage();
 function saveGarage(){garage.carLevels[garage.selectedTier]={...garage.levels};try{localStorage.setItem(GARAGE_KEY,JSON.stringify(garage))}catch{}}
 const CAR_PRICES=[0,1000,2500,5000,8500,13000,20000,28000,38000,52000,70000,95000];
 function buyCarTier(tier){tier=Math.max(1,Math.min(12,Number(tier)||1));if(garage.ownedTiers.includes(tier)){selectCarTier(tier);return}const price=CAR_PRICES[tier-1];if(garage.coins<price)return;garage.coins-=price;garage.ownedTiers.push(tier);garage.ownedTiers.sort((a,b)=>a-b);selectCarTier(tier)}
 function upgradeCost(item){return Math.ceil(item.base*carProfile().cost*(garage.levels[item.id]+1))}
-function selectCarTier(tier){tier=Math.max(1,Math.min(12,Number(tier)||1));if(!garage.ownedTiers.includes(tier))return;garage.carLevels[garage.selectedTier]={...garage.levels};garage.selectedTier=tier;garage.levels={...emptyUpgradeLevels(),...(garage.carLevels[garage.selectedTier]||{})};saveGarage();renderGarage();renderCarStats()}
+function selectCarTier(tier){tier=Math.max(1,Math.min(12,Number(tier)||1));if(!garage.ownedTiers.includes(tier))return;garage.carLevels[garage.selectedTier]={...garage.levels};garage.selectedTier=tier;garage.levels=clampUpgradeLevels(garage.carLevels[garage.selectedTier]||emptyUpgradeLevels(),garage.selectedTier);saveGarage();renderGarage();renderCarStats()}
 function renderCarStats(){const profile=carProfile(),el=$("carStats");if(el)el.textContent="Top speed "+profile.topSpeed+" · Acceleration "+profile.acceleration+" · Handling "+profile.handling.toFixed(2)+" · Upgrade cost ×"+profile.cost.toFixed(2)}
 
 function carPreviewSvg(tier){
@@ -81,12 +83,12 @@ function renderGarage(){
  shop.innerHTML=CAR_TIERS.map(profile=>{const owned=garage.ownedTiers.includes(profile.tier),selected=garage.selectedTier===profile.tier,price=CAR_PRICES[profile.tier-1];return '<article class="car-shop-card '+(selected?'selected':'')+'">'+carPreviewSvg(profile.tier)+'<div class="car-shop-head"><b>'+profile.name+' Car</b><span>'+(owned?'OWNED':'LOCKED')+'</span></div><small>Speed '+profile.topSpeed+' · Accel '+profile.acceleration+' · Handling '+profile.handling.toFixed(2)+'</small><button data-car-tier="'+profile.tier+'" '+(selected?'disabled':'')+'>'+(selected?'SELECTED':owned?'SELECT':'BUY · '+price+' COINS')+'</button></article>'}).join("");
  shop.querySelectorAll("[data-car-tier]").forEach(button=>button.addEventListener("click",()=>{const tier=Number(button.dataset.carTier);if(garage.ownedTiers.includes(tier))selectCarTier(tier);else buyCarTier(tier)}));
  list.innerHTML=UPGRADE_TYPES.map(item=>{
-  const level=garage.levels[item.id],max=level>=5,cost=upgradeCost(item),gain=carProfile().upgrades[item.id];
+  const level=garage.levels[item.id],limit=upgradeLimit(),max=level>=limit,cost=upgradeCost(item),gain=carProfile().upgrades[item.id];
   return '<div class="upgrade"><div class="upgrade-info"><b>'+item.name+'</b><small>'+item.desc+' · +'+gain+' per level</small><span>LEVEL '+level+' / 5</span></div><button data-upgrade="'+item.id+'" '+(max||garage.coins<cost?'disabled':'')+'>'+(max?'MAXED':'UPGRADE · '+cost)+'</button></div>';
  }).join("");
  list.querySelectorAll("[data-upgrade]").forEach(button=>button.addEventListener("click",()=>{
   const item=UPGRADE_TYPES.find(x=>x.id===button.dataset.upgrade);if(!item)return;
-  const cost=upgradeCost(item);if(garage.coins<cost||garage.levels[item.id]>=5)return;
+  const cost=upgradeCost(item);if(garage.coins<cost||garage.levels[item.id]>=upgradeLimit())return;
   garage.coins-=cost;garage.levels[item.id]++;saveGarage();renderGarage();
  }));
 }
