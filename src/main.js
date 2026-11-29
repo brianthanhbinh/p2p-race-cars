@@ -374,6 +374,7 @@ function openLocalTabLink(code){
  localChannel.onmessage=({data})=>{
   if(!data||data.from===localTabId)return;
   if(data.kind==="announce"&&mode==="network"&&data.role==="host"){
+   if(hostPeerId===data.from&&car)return
    hostPeerId=data.from;
    localChannel.postMessage({kind:"data",from:localTabId,target:data.from,message:{type:"hello",name:car?.userData.name||"Racer"}});
    $("net").textContent="Connecting through same-device tab link…";
@@ -480,6 +481,7 @@ function receive(message,from){
  hostPeerId=from;
  if(joinTimer){clearTimeout(joinTimer);joinTimer=null}
  if(message.type==="snapshot"){
+  if(car&&roomPhase==="racing"&&message.phase==="racing"){applyStates(message.players||[]);return}
   if(!car)setup(Number.isFinite(message.seed)?message.seed:Math.floor(Math.random()*0xffffffff),true);
   seed=message.seed>>>0;roomPhase=message.phase==="racing"?"lobby":(message.phase||"lobby");lobbyWorld=ensureLobby();moveToLobby(car,0);
   $("hostStart").hidden=true;$("lobbyPanel").hidden=false;$("roomCode").hidden=false;$("roomCode").textContent="CONNECTED TO ROOM "+$("code").value.trim().toUpperCase();$("net").textContent="Connected · syncing race";
