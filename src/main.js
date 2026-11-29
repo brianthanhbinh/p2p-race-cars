@@ -425,7 +425,7 @@ function driveSandbox(dt){
  if(rocketDown&&u.rocketFuel>0&&!u.rocketFlying){u.rocketFlying=true;u.falling=true;u.rocketVelocity=Math.max(10,u.rocketVelocity||0)}
  u.heading+=steer*(sandboxTuning?.handling??(carProfile().handling+upgradeStat("handling")))*THREE.MathUtils.clamp(Math.abs(u.speed)/18,.12,1)*dt*Math.sign(u.speed||1);
  u.speed+=((forward?(sandboxTuning?.accel??(carProfile().acceleration+upgradeStat("accel"))):back?-48:-Math.sign(u.speed)*Math.min(8,Math.abs(u.speed)*.65))*dt);
- u.speed=THREE.MathUtils.clamp(u.speed,-12,speedLimit(sandboxTuning?.speed??(carProfile().topSpeed+upgradeStat("engine")))+8);
+ u.speed=THREE.MathUtils.clamp(u.speed,-12,speedLimit(sandboxTuning?.speed??(carProfile().topSpeed+upgradeStat("engine"))));
  car.position.x+=Math.sin(u.heading)*u.speed*dt;car.position.z+=Math.cos(u.heading)*u.speed*dt;car.rotation.y=u.heading;
  if(u.falling||u.rocketFlying){
   const gliding=!!keys.KeyE&&u.glideEnergy>0;if(u.parachute){u.parachute.visible=gliding;u.parachute.rotation.z=Math.sin(performance.now()*.0018)*.045;}if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-24*dt);else u.glideEnergy=Math.min(sandboxTuning?.glide??100,(u.glideEnergy??100)+10*dt);
@@ -498,7 +498,7 @@ function drive(dt){
  if(u.dashCharges<u.dashMaxCharges){u.dashCooldown=Math.max(0,(u.dashCooldown||0)-dt);if(u.dashCooldown<=0){u.dashCharges++;if(u.dashCharges<u.dashMaxCharges)u.dashCooldown=2.4;}}
  else u.dashCooldown=0;
  const dashDown=!!keys.KeyQ;
- if(dashDown&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed=Math.min(carProfile().topSpeed+upgradeStat("engine")+10,u.speed+34);if(u.dashCharges<u.dashMaxCharges&&u.dashCooldown<=0)u.dashCooldown=2.4;u.dashSmokeTimer=.62;}
+ if(dashDown&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed=Math.min(speedLimit(carProfile().topSpeed+upgradeStat("engine")),u.speed+34);if(u.dashCharges<u.dashMaxCharges&&u.dashCooldown<=0)u.dashCooldown=2.4;u.dashSmokeTimer=.62;}
  u.dashWasDown=dashDown;
  u.glideEnergy=THREE.MathUtils.clamp(u.glideEnergy??100,0,100);
  if(u.dashSmokeTimer>0){u.dashSmokeTimer-=dt;smokeClock+=dt;if(smokeClock>.035){spawnDashSmoke();smokeClock=0}}
@@ -510,7 +510,7 @@ function drive(dt){
   // Preserve air momentum and give the player real steering/throttle control.
   u.heading+=steer*3.4*dt*Math.sign(u.speed||1);
   u.speed+=((forward?18:0)-(back?24:0))*dt;
-  u.speed=THREE.MathUtils.clamp(u.speed,-18,speedLimit(carProfile().topSpeed+upgradeStat("engine"))+8);
+  u.speed=THREE.MathUtils.clamp(u.speed,-18,speedLimit(carProfile().topSpeed+upgradeStat("engine")));
   u.speed*=Math.pow(.9995,dt*60);
   car.position.x+=Math.sin(u.heading)*u.speed*dt;
   car.position.z+=Math.cos(u.heading)*u.speed*dt;
@@ -784,4 +784,4 @@ document.querySelectorAll("[data-menu-tab]").forEach(button=>button.addEventList
 $("solo").onclick=startSolo;$("sandbox").onclick=startSandbox;$("host").onclick=hostGame;$("join").onclick=joinGame;$("again").onclick=()=>{if(mode==="host")startMultiplayerRace();else startSolo()};$("hostStart").onclick=startMultiplayerRace;$("spectateNext").onclick=()=>{spectatorIndex++};$("chatSend").onclick=sendChat;$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendChat()}});$("leaveSession").onclick=leaveSession;
 const speedLimitInput=$("speedLimit");
 const speedLimitValue=$("speedLimitValue");
-if(speedLimitInput){speedLimitInput.addEventListener("input",()=>{speedLimitPercent=Number(speedLimitInput.value);if(speedLimitValue)speedLimitValue.textContent=speedLimitPercent+"%";if(car){const base=mode==="sandbox"?(sandboxTuning?.speed??carProfile().topSpeed+upgradeStat("engine")):carProfile().topSpeed+upgradeStat("engine");car.userData.speed=Math.min(car.userData.speed,speedLimit(base)+8);}});}
+if(speedLimitInput){speedLimitInput.addEventListener("input",()=>{speedLimitPercent=Number(speedLimitInput.value);if(speedLimitValue)speedLimitValue.textContent=speedLimitPercent+"%";if(car){const base=mode==="sandbox"?(sandboxTuning?.speed??carProfile().topSpeed+upgradeStat("engine")):carProfile().topSpeed+upgradeStat("engine");car.userData.speed=Math.min(car.userData.speed,speedLimit(base));}});}
