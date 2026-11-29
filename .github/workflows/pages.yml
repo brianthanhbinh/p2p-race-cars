@@ -2,6 +2,8 @@ name: Deploy Random Rush to GitHub Pages
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   actions: read
@@ -13,6 +15,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   deploy:
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -30,6 +33,7 @@ jobs:
         uses: actions/deploy-pages@v4
   p2p-integration-test:
     needs: deploy
+    if: always() && (github.event_name == 'pull_request' || needs.deploy.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -37,6 +41,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install signaling server dependencies
+        run: npm install
       - name: Install Playwright
         run: npm install --no-save playwright
       - name: Install Chromium
