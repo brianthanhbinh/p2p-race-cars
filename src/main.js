@@ -406,10 +406,11 @@ function driveSandbox(dt){
  u.speed=THREE.MathUtils.clamp(u.speed,-12,carProfile().topSpeed+upgradeStat("engine")+8);
  car.position.x+=Math.sin(u.heading)*u.speed*dt;car.position.z+=Math.cos(u.heading)*u.speed*dt;car.rotation.y=u.heading;
  if(u.falling||u.rocketFlying){
+  const gliding=!!keys.KeyE&&u.glideEnergy>0;if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-24*dt);else u.glideEnergy=Math.min(100,(u.glideEnergy??100)+10*dt);
   const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<80;
   if(u.rocketFlame)u.rocketFlame.visible=thrust;
   if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-34*dt);u.rocketVelocity=Math.min(30,(u.rocketVelocity||0)+42*dt)}
-  else u.rocketVelocity=(u.rocketVelocity||0)-24*dt;
+  else {u.rocketVelocity=(u.rocketVelocity||0)-(gliding?1.8:24)*dt;if(gliding)u.rocketVelocity=Math.max(-5.5,u.rocketVelocity)}
   car.position.y+=u.rocketVelocity*dt;
   if(car.position.y<=0){car.position.y=0;u.rocketVelocity=0;u.falling=false;u.rocketFlying=false;u.rocketFuel=37+upgradeStat("rocket");if(u.rocketFlame)u.rocketFlame.visible=false}
  }else car.position.y=0;
