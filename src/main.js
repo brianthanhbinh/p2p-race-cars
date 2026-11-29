@@ -217,8 +217,7 @@ function makeTrack(s){
   for(const x of [-W/2,W/2]){const post=new THREE.Mesh(new THREE.BoxGeometry(.5,6,.5),gold);post.position.set(x,3,0);gate.add(post)}
   const beam=new THREE.Mesh(new THREE.BoxGeometry(W+1,.6,.6),gold);beam.position.y=6;gate.add(beam);
   if(finish){const flag=new THREE.Mesh(new THREE.BoxGeometry(W,2,.12),new THREE.MeshStandardMaterial({color:0xffffff}));flag.position.y=4.5;gate.add(flag);}
- }}function makeCar(name,color,variant=0){
- const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.2,roughness:.4}),glass=new THREE.MeshStandardMaterial({color:0x213e55,metalness:.25,roughness:.2}),rubber=new THREE.MeshStandardMaterial({color:0x17191d}),trim=new THREE.MeshStandardMaterial({color:0x202a32,metalness:.35,roughness:.5});
+ }}function makeCar(name,color,variant=0){ const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.2,roughness:.4}),glass=new THREE.MeshStandardMaterial({color:0x213e55,metalness:.25,roughness:.2}),rubber=new THREE.MeshStandardMaterial({color:0x17191d}),trim=new THREE.MeshStandardMaterial({color:0x202a32,metalness:.35,roughness:.5});
  const styles=[
   {body:[2.15,.7,4],cab:[1.55,.72,1.9],cabY:1.45,cabZ:-.25,wheelX:1.12,wheelZ:1.25},
   {body:[2.35,.9,3.8],cab:[1.72,.9,1.85],cabY:1.62,cabZ:-.2,wheelX:1.2,wheelZ:1.18},
@@ -270,7 +269,7 @@ function ensureLobby(){if(lobbyWorld)scene.remove(lobbyWorld);const p=lobbyPosit
 let lobbyWorld=null;
 function resetAbilities(c){const u=c.userData;u.glideEnergy=100;u.rocketFuel=45+upgradeStat("rocket")*12;u.rocketVelocity=0;u.rocketFlying=false;u.falling=false;u.dashMaxCharges=1+upgradeStat("dash");u.dashCharges=u.dashMaxCharges;u.dashCooldown=0;u.obstacleCooldown=0;u.padCooldown=0}
 function setup(seedValue,network=false){multiplayerFinished=false;multiplayerFinal=[];multiplayerPrizesPaid=false;roomPhase=network?"lobby":"racing";$("raceBoard").hidden=true;$("finalStandings").hidden=true;$("lobbyPanel").hidden=!network;$("lobbyFinal").hidden=true;makeTrack(seedValue);for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car)scene.remove(car);$("roomCode").hidden=true;car=makeCar($("name").value.trim()||"Racer",0xffbd32);place(car,-2);resetAbilities(car);lap=0;lastIndex=0;raceClock=0;done=false;mode=network?"network":"solo";$("menu").hidden=true;$("result").hidden=true;$("lobbyPanel").hidden=!network;$("chatPanel").hidden=!network;$("leaveSession").hidden=false;$("lap").textContent="LONG TRACK";$("net").textContent=network?(mode==="host"?"Hosting":"P2P connected"):"Solo race"}
-function startSolo(){mode="solo";setup(Math.floor(Math.random()*0xffffffff),false);const opponents=[["Comet",0x45a5ff],["Drift",0xf16b73],["Turbo",0x80d88b],["Rally",0xffc14d],["Viper",0xb28cff],["Bolt",0x36d6c3],["Pickup",0xd58b55]];for(let i=0;i<opponents.length;i++){const [name,color]=opponents[i],ai=makeCar(name,color,i+1);place(ai,(i+1)*2);ai.userData.ai=true;remotes.set("ai"+i,{mesh:ai,ai:true})}}
+function startSolo(){mode="solo";setup(Math.floor(Math.random()*0xffffffff),false);const opponents=[["Comet",0x45a5ff,-10],["Drift",0xf16b73,-7],["Turbo",0x80d88b,-4],["Rally",0xffc14d,0],["Viper",0xb28cff,3],["Bolt",0x36d6c3,6],["Pickup",0xd58b55,9]];for(let i=0;i<opponents.length;i++){const [name,color,lane]=opponents[i],ai=makeCar(name,color,i+1);place(ai,lane);ai.userData.ai=true;remotes.set("ai"+i,{mesh:ai,ai:true})}}
 function updateAbilityBars(u){
  const dashMax=u.dashMaxCharges||1,dashCharges=THREE.MathUtils.clamp(u.dashCharges??dashMax,0,dashMax),dashReady=dashCharges/dashMax;
  $("dashFill").style.width=(dashReady*100)+"%";$("dashStatus").textContent=dashCharges+"/"+dashMax+" CHARGES";
@@ -437,8 +436,7 @@ function applyStates(list){
   r.mesh.userData.name=String(p.name||"Racer").slice(0,14);r.mesh.position.set(p.x,p.y,p.z);r.mesh.rotation.y=p.h;r.mesh.userData.heading=p.h;r.finished=!!p.finished;r.finishTime=Number(p.finishTime)||0;r.waiting=!!p.waiting;
   if(p.finished)r.mesh.position.y=lobbyPosition(Array.from(remotes.keys()).indexOf(p.id)+1).y;
  }
-}
-function broadcast(message=null){
+}function broadcast(message=null){
  const packet=message||{type:"states",players:snapshot().players,phase:roomPhase};
  sendAction(mode==="host"?{...packet,host:true}:packet);
 }
