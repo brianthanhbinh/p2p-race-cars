@@ -459,6 +459,25 @@ function installWebRTCDiagnostics(){
      log("icecandidate",{candidateType:candidate.type,protocol:candidate.protocol,address:candidate.address||"(hidden)",url:candidate.url||""});
     }else log("icecandidate-complete");
    });
+   pc.addEventListener("icecandidateerror",event=>{
+    log("icecandidateerror",{url:event.url||"",errorCode:event.errorCode,errorText:event.errorText||"",hostCandidate:event.hostCandidate||"",port:event.port||0});
+   });
+   const reportStats=async()=>{
+    try{
+     const stats=await pc.getStats();
+     const rows=[];
+     stats.forEach(item=>{
+      if(item.type==="candidate-pair"&&(item.state==="succeeded"||item.nominated)){
+       const local=stats.get(item.localCandidateId),remote=stats.get(item.remoteCandidateId);
+       rows.push({state:item.state,nominated:item.nominated,currentRoundTripTime:item.currentRoundTripTime,localType:local?.candidateType,localProtocol:local?.protocol,localUrl:local?.url,remoteType:remote?.candidateType,remoteProtocol:remote?.protocol});
+      }
+     });
+     console.info("[Random Rush WebRTC] candidate-pair stats",rows.length?rows:"No successful candidate pair");
+    }catch(error){console.warn("[Random Rush WebRTC] getStats failed",error)}
+   };
+   pc.addEventListener("iceconnectionstatechange",()=>{
+    if(pc.iceConnectionState==="failed")reportStats();
+   });
    return pc;
   }
  });
@@ -469,7 +488,12 @@ function createPeer(...args){
  const defaultIceServers=[
   {urls:"stun:stun.l.google.com:19302"},
   {urls:"stun:stun.cloudflare.com:3478"},
-  {urls:["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478"],username:"peerjs",credential:"peerjsp"}
+  {urls:[
+   "turn:eu-0.turn.peerjs.com:3478?transport=udp",
+   "turn:us-0.turn.peerjs.com:3478?transport=udp",
+   "turn:eu-0.turn.peerjs.com:3478?transport=tcp",
+   "turn:us-0.turn.peerjs.com:3478?transport=tcp"
+  ],username:"peerjs",credential:"peerjsp"}
  ];
  const last=args[args.length-1];
  const suppliedOptions=last&&typeof last==="object"&&!Array.isArray(last)?last:{};
