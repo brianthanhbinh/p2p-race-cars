@@ -103,7 +103,7 @@ export class RandomRushPeer extends Events {
     if(msg.type==="host-ready"){this.id=msg.room;this.emit("open",this.id);return;}
     if(msg.type==="room-joined"){
       this.hostId=msg.hostId;
-      const link=this.links.get("host");if(link)link.peer=msg.hostId;
+      const link=this.links.get("host")||this.links.get("pending-host");if(link){link.peer=msg.hostId;this.links.set("host",link);this.links.delete("pending-host");}
       return;
     }
     if(msg.type==="room-error"){this.emit("error",{type:msg.code==="NOT_FOUND"?"peer-unavailable":"unavailable-id",message:msg.message});return;}
