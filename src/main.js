@@ -285,7 +285,12 @@ function makeTrack(s){
   for(const x of [-.78,.78]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.1,.35,1.15),paint);rail.position.set(x,1.35,-1.35);g.add(rail)}
  }
  for(const x of [-s.wheelX,s.wheelX])for(const z of [-s.wheelZ,s.wheelZ]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.28,12),rubber);w.rotation.z=Math.PI/2;w.position.set(x,.48,z);g.add(w)}
- scene.add(g);g.userData={name,speed:0,heading:0,progress:0,variant:Math.abs(variant)%styles.length,tier:Math.max(1,Math.min(12,Math.abs(variant)+1))};return g
+ const rocketFlame=new THREE.Group();rocketFlame.visible=false;
+ const flameOuter=new THREE.Mesh(new THREE.ConeGeometry(.34,1.35,10),new THREE.MeshBasicMaterial({color:0xff6a00,transparent:true,opacity:.95}));
+ flameOuter.rotation.x=Math.PI;flameOuter.position.set(0,-.35,-.15);rocketFlame.add(flameOuter);
+ const flameInner=new THREE.Mesh(new THREE.ConeGeometry(.18,.9,10),new THREE.MeshBasicMaterial({color:0xfff2a0,transparent:true,opacity:.98}));
+ flameInner.rotation.x=Math.PI;flameInner.position.set(0,-.48,-.15);rocketFlame.add(flameInner);g.add(rocketFlame);
+ scene.add(g);g.userData={name,speed:0,heading:0,progress:0,rocketFlame,variant:Math.abs(variant)%styles.length,tier:Math.max(1,Math.min(12,Math.abs(variant)+1))};return g
 }
 function nearest(p){
  let best=Infinity,bestIndex=0,bestPoint=points[0];
@@ -307,7 +312,7 @@ function driveLobby(dt){if(!car)return;const u=car.userData,forward=keys.KeyW||k
 function resolveCarCollisions(){if(!["host","solo"].includes(mode))return;const players=[{mesh:car},...Array.from(remotes.values()).filter(r=>mode==="solo"||!r.ai).map(r=>({mesh:r.mesh,remote:r}))];for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){const a=players[i],b=players[j],pa=a.mesh.position,pb=b.mesh.position;if(Math.abs(pa.y-pb.y)>2.5)continue;let dx=pb.x-pa.x,dz=pb.z-pa.z,dist=Math.hypot(dx,dz),min=3.5;if(dist>=min)continue;if(dist<.001){dx=1;dz=0;dist=1}const push=(min-dist)*.52,nx=dx/dist,nz=dz/dist;pa.x-=nx*push;pa.z-=nz*push;pb.x+=nx*push;pb.z+=nz*push;if(a.remote)a.remote.mesh.userData.speed=(a.remote.mesh.userData.speed||0)*.72;else car.userData.speed*=.72;if(b.remote)b.remote.mesh.userData.speed=(b.remote.mesh.userData.speed||0)*.72;else car.userData.speed*=.72}if(mode==="host"){if(roomPhase!=="racing"||car.userData.raceFinished)clampLobbyPosition(car.position);for(const r of remotes.values())if(!r.ai&&(r.waiting||r.finished||roomPhase!=="racing"))clampLobbyPosition(r.mesh.position)}}
 function ensureLobby(){if(lobbyWorld)scene.remove(lobbyWorld);const p=lobbyPosition(0),g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:0x347b88,roughness:.85}),deck=new THREE.Mesh(new THREE.BoxGeometry(90,.8,90),mat);deck.position.set(p.x,p.y-.45,p.z);deck.receiveShadow=true;g.add(deck);const railMat=new THREE.MeshStandardMaterial({color:0xe7f2f4});for(const [x,z,w,d] of [[-45,0,.6,90],[45,0,.6,90],[0,-45,90,.6],[0,45,90,.6]]){const rail=new THREE.Mesh(new THREE.BoxGeometry(w,1.2,d),railMat);rail.position.set(p.x+x,p.y+.2,p.z+z);g.add(rail)}scene.add(g);lobbyWorld=g;return g}
 let lobbyWorld=null;
-function resetAbilities(c){const u=c.userData;u.glideEnergy=100;u.rocketFuel=22+upgradeStat("rocket");u.rocketVelocity=0;u.rocketFlying=false;u.falling=false;u.dashMaxCharges=1+upgradeStat("dash");u.dashCharges=u.dashMaxCharges;u.dashCooldown=0;u.obstacleCooldown=0;u.padCooldown=0}
+function resetAbilities(c){const u=c.userData;u.glideEnergy=100;u.rocketFuel=37+upgradeStat("rocket");u.rocketVelocity=0;u.rocketFlying=false;u.falling=false;u.dashMaxCharges=1+upgradeStat("dash");u.dashCharges=u.dashMaxCharges;u.dashCooldown=0;u.obstacleCooldown=0;u.padCooldown=0}
 function setup(seedValue,network=false){peerToTab.clear();seenChats.clear();multiplayerFinished=false;multiplayerFinal=[];multiplayerPrizesPaid=false;roomPhase=network?"lobby":"racing";$("raceBoard").hidden=true;$("finalStandings").hidden=true;$("lobbyPanel").hidden=!network;$("lobbyFinal").hidden=true;makeTrack(seedValue);for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car)scene.remove(car);$("roomCode").hidden=true;const playerTier=garage.selectedTier,playerColors=[0xffbd32,0x45a5ff,0xf16b73,0x80d88b,0xffc14d,0xb28cff,0x36d6c3,0xff4fa3,0x50b6ff,0xff8c42,0x9cff50,0xb68cff];car=makeCar($("name").value.trim()||"Racer",playerColors[playerTier-1],playerTier-1);place(car,-2);resetAbilities(car);lap=0;lastIndex=0;raceClock=0;done=false;mode=network?"network":"solo";$("menu").hidden=true;$("result").hidden=true;$("lobbyPanel").hidden=!network;$("chatPanel").hidden=!network;$("leaveSession").hidden=false;$("lap").textContent="LONG TRACK";$("net").textContent=network?(mode==="host"?"Hosting":"P2P connected"):"Solo race"}
 function startSolo(){mode="solo";setup(Math.floor(Math.random()*0xffffffff),false);const opponents=[["Tier 1 Car",0x45a5ff,-7,1],["Tier 2 Car",0xf16b73,0,2],["Tier 3 Car",0x80d88b,7,3]];for(let i=0;i<opponents.length;i++){const [name,color,lane,tier]=opponents[i],ai=makeCar(name,color,tier-1);place(ai,lane);ai.userData.ai=true;ai.userData.tier=tier;remotes.set("ai"+i,{mesh:ai,ai:true})}}
 function updateAbilityBars(u){
@@ -316,7 +321,7 @@ function updateAbilityBars(u){
  const glide=THREE.MathUtils.clamp(u.glideEnergy??100,0,100);
  $("glideFill").style.width=glide+"%";$("glideStatus").textContent=Math.round(glide)+"%";
  $("glideFill").classList.toggle("empty",glide<1);
- const rocket=THREE.MathUtils.clamp((u.rocketFuel??45)/(22+upgradeStat("rocket"))*100,0,100);
+ const rocket=THREE.MathUtils.clamp((u.rocketFuel??37)/(37+upgradeStat("rocket"))*100,0,100);
  $("rocketFill").style.width=rocket+"%";$("rocketStatus").textContent=Math.round(rocket)+"%";
  $("rocketFill").classList.toggle("empty",rocket<1);
 }
@@ -387,15 +392,15 @@ function drive(dt){
   const gliding=!!keys.KeyE&&u.glideEnergy>0;
   if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-24*dt);
   else u.glideEnergy=Math.min(100,u.glideEnergy+10*dt);
-  const thrust=rocketDown&&u.rocketFuel>0;
-  if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-55*dt);u.rocketFlying=true;u.rocketVelocity=Math.min(21+upgradeStat("rocket")*.08,(u.rocketVelocity||0)+(42+upgradeStat("rocket")*.35)*dt);}
+  const rocketGround=nearest(car.position),rocketCeiling=rocketGround.point.y-.06+15;\n  const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<rocketCeiling;\n  if(u.rocketFlame){u.rocketFlame.visible=thrust;if(thrust){const pulse=.88+Math.sin(performance.now()*.035)*.12;u.rocketFlame.scale.set(pulse,.85+Math.sin(performance.now()*.05)*.22,pulse);}}
+  if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-34*dt);u.rocketFlying=true;u.rocketVelocity=Math.min(21+upgradeStat("rocket")*.08,(u.rocketVelocity||0)+(42+upgradeStat("rocket")*.35)*dt);}
   else u.rocketVelocity=(u.rocketVelocity||0)-(gliding?1.8:24)*dt;
   if(gliding&&!thrust){u.speed*=Math.pow(.999,dt*60);u.rocketVelocity=Math.max(u.rocketVelocity,-5.5);}
   if(!thrust&&!gliding)u.rocketVelocity=Math.max(u.rocketVelocity,-32);
   const previousY=car.position.y;
   car.position.y+=u.rocketVelocity*dt;
   const landing=nearest(car.position),roadY=landing.point.y-.06;
-   const rocketCeiling=roadY+9;if(car.position.y>rocketCeiling){car.position.y=rocketCeiling;u.rocketVelocity=Math.min(0,u.rocketVelocity);u.rocketFlying=false;u.falling=true;}
+   const rocketCeiling=roadY+15;if(car.position.y>rocketCeiling){car.position.y=rocketCeiling;u.rocketVelocity=Math.min(0,u.rocketVelocity);u.rocketFlying=false;u.falling=true;}
   if(mode==="solo"&&landing.index>=N-12&&!done){done=true;rewardRace();recordFinish();$("resultText").textContent="You reached the finish! Time: "+raceClock.toFixed(1)+"s · +50 coins";$("result").hidden=false;}
   const overRoad=landing.distance<W*.5-.5;
   const crossedRoad=previousY>=roadY-.5&&car.position.y<=roadY+1.5;
@@ -407,7 +412,7 @@ function drive(dt){
    // The road surface is solid: never let the car pass through it.
    car.position.y=roadY;u.falling=false;u.rocketFlying=false;u.rocketVelocity=0;u.glideEnergy=Math.max(0,u.glideEnergy-(gliding?8:0));car.rotation.x=0;lastIndex=landing.index;
   }else car.rotation.x=THREE.MathUtils.lerp(car.rotation.x,-.18,.06);
-  if((u.falling||u.rocketFlying)&&car.position.y < -45){place(car,-2);u.speed=0;u.falling=false;u.rocketFlying=false;u.rocketVelocity=0;u.rocketFuel=22+upgradeStat("rocket");u.obstacleCooldown=0;lastIndex=0;car.rotation.x=0;updateAbilityBars(u)}
+  if((u.falling||u.rocketFlying)&&car.position.y < -45){place(car,-2);u.speed=0;u.falling=false;u.rocketFlying=false;u.rocketVelocity=0;u.rocketFuel=37+upgradeStat("rocket");u.obstacleCooldown=0;lastIndex=0;car.rotation.x=0;updateAbilityBars(u)}
   $("speed").textContent=Math.round(Math.abs(u.speed)*3.6);updateAbilityBars(u);return;
  }
  u.glideEnergy=Math.min(100,(u.glideEnergy??100)+10*dt);
