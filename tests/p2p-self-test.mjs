@@ -42,6 +42,21 @@ try{
  await host.locator("#hostStart").click();
  await join.waitForFunction(()=>document.querySelector("#net").textContent.includes("Race in progress"),null,{timeout:30000});
  console.log("PASS: host race-start message reached the joining browser.");
+ // One joining tab must produce exactly one remote racer, even when both
+ // Trystero and BroadcastChannel deliver its hello/state messages.
+ await host.waitForFunction(()=>document.querySelectorAll("#raceBoardRows li").length>=2,null,{timeout:30000});
+ await host.waitForTimeout(1200);
+ const racerCount=await host.locator("#raceBoardRows li").count();
+ if(racerCount!==2)throw new Error("Expected 2 racers (host + one joining tab), found "+racerCount);
+ console.log("PASS: leaderboard contains exactly one entry for the joining tab.");
+ // The same chat packet may arrive over both transports, but must render once.
+ await join.locator("#chatInput").fill("dedupe-check");
+ await join.locator("#chatSend").click();
+ await host.waitForFunction(()=>document.querySelector("#chatMessages")?.textContent.includes("dedupe-check"),null,{timeout:15000});
+ await host.waitForTimeout(1200);
+ const chatCount=await host.locator("#chatMessages .chat-line").count();
+ if(chatCount!==1)throw new Error("Expected 1 copy of the chat message, found "+chatCount);
+ console.log("PASS: duplicate transport delivery renders chat once.");
  if(diagnostics.length)throw new Error("Browser diagnostics: "+diagnostics.join("\n"));
 }catch(error){
  let state="";
