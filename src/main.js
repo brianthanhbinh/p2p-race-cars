@@ -52,11 +52,28 @@ function buyCarTier(tier){tier=Math.max(1,Math.min(7,Number(tier)||1));if(garage
 function upgradeCost(item){return Math.ceil(item.base*carProfile().cost*(garage.levels[item.id]+1))}
 function selectCarTier(tier){tier=Math.max(1,Math.min(7,Number(tier)||1));if(!garage.ownedTiers.includes(tier))return;garage.carLevels[garage.selectedTier]={...garage.levels};garage.selectedTier=tier;garage.levels={...emptyUpgradeLevels(),...(garage.carLevels[garage.selectedTier]||{})};saveGarage();renderGarage();renderCarStats()}
 function renderCarStats(){const profile=carProfile(),el=$("carStats");if(el)el.textContent="Top speed "+profile.topSpeed+" · Acceleration "+profile.acceleration+" · Handling "+profile.handling.toFixed(2)+" · Upgrade cost ×"+profile.cost.toFixed(2)}
+
+function carPreviewSvg(tier){
+ const bodies=[
+  "M50 8 C66 8 72 19 72 34 L68 73 Q66 88 50 91 Q34 88 32 73 L28 34 C28 19 34 8 50 8Z",
+  "M50 7 C69 7 76 20 76 38 L72 77 Q69 91 50 93 Q31 91 28 77 L24 38 C24 20 31 7 50 7Z",
+  "M50 10 L69 15 L77 34 L72 77 L62 91 L38 91 L28 77 L23 34 L31 15Z",
+  "M50 5 L66 13 L73 29 L69 80 L60 94 L40 94 L31 80 L27 29 L34 13Z",
+  "M50 8 L70 14 L76 31 L72 82 L63 92 L37 92 L28 82 L24 31 L30 14Z",
+  "M50 4 L68 12 L78 30 L73 83 L62 95 L38 95 L27 83 L22 30 L32 12Z",
+  "M50 3 L64 10 L75 25 L72 83 L62 96 L38 96 L28 83 L25 25 L36 10Z"
+ ];
+ const colors=["#58c9ff","#70e0a0","#ffad55","#d58cff","#ff727d","#ffd65b","#ffffff"];
+ const accent=colors[tier-1]||colors[0],body=bodies[tier-1]||bodies[0];
+ const roof=tier===3||tier===6?"<path d='M35 34 L65 34 L63 65 L37 65Z' fill='#172a40'/>":"<path d='M37 29 Q50 23 63 29 L61 68 Q50 74 39 68Z' fill='#172a40'/>";
+ const extra=tier===4?"<path d='M30 15 L50 5 L70 15' fill='none' stroke='"+accent+"' stroke-width='3'/>":tier===5?"<rect x='36' y='69' width='28' height='13' rx='2' fill='#263b50'/>":tier===7?"<path d='M27 23 L73 23 M27 78 L73 78' stroke='"+accent+"' stroke-width='3'/>":"";
+ return "<svg class='car-preview' viewBox='0 0 100 100' role='img' aria-label='Tier "+tier+" car preview'><ellipse cx='50' cy='53' rx='39' ry='47' fill='#071421' opacity='.28'/><g fill='#101a27'><rect x='18' y='27' width='12' height='20' rx='4'/><rect x='70' y='27' width='12' height='20' rx='4'/><rect x='18' y='65' width='12' height='20' rx='4'/><rect x='70' y='65' width='12' height='20' rx='4'/></g><path d='"+body+"' fill='"+accent+"' stroke='#ffffff' stroke-opacity='.7' stroke-width='2'/>"+roof+"<path d='M40 15 L60 15 M40 84 L60 84' stroke='#fff4c8' stroke-width='3' stroke-linecap='round'/>"+extra+"</svg>";
+}
 function renderGarage(){
  const coins=$("garageCoins"),list=$("upgradeList"),shop=$("carShop");if(!coins||!list||!shop)return;
- coins.textContent=garage.coins.toLocaleString()+" coins";
+ coins.textContent=garage.coins.toLocaleString()+" coins";const upgradeCoins=$("upgradeCoins");if(upgradeCoins)upgradeCoins.textContent=garage.coins.toLocaleString()+" coins";const upgradeCarName=$("upgradeCarName");if(upgradeCarName)upgradeCarName.textContent=carProfile().name+" Car · Tier "+garage.selectedTier;
  renderCarStats();
- shop.innerHTML=CAR_TIERS.map(profile=>{const owned=garage.ownedTiers.includes(profile.tier),selected=garage.selectedTier===profile.tier,price=CAR_PRICES[profile.tier-1];return '<article class="car-shop-card '+(selected?'selected':'')+'"><div class="car-shop-head"><b>'+profile.name+' Car</b><span>'+(owned?'OWNED':'LOCKED')+'</span></div><small>Speed '+profile.topSpeed+' · Accel '+profile.acceleration+' · Handling '+profile.handling.toFixed(2)+'</small><button data-car-tier="'+profile.tier+'" '+(selected?'disabled':'')+'>'+(selected?'SELECTED':owned?'SELECT':'BUY · '+price+' COINS')+'</button></article>'}).join("");
+ shop.innerHTML=CAR_TIERS.map(profile=>{const owned=garage.ownedTiers.includes(profile.tier),selected=garage.selectedTier===profile.tier,price=CAR_PRICES[profile.tier-1];return '<article class="car-shop-card '+(selected?'selected':'')+'">'+carPreviewSvg(profile.tier)+'<div class="car-shop-head"><b>'+profile.name+' Car</b><span>'+(owned?'OWNED':'LOCKED')+'</span></div><small>Speed '+profile.topSpeed+' · Accel '+profile.acceleration+' · Handling '+profile.handling.toFixed(2)+'</small><button data-car-tier="'+profile.tier+'" '+(selected?'disabled':'')+'>'+(selected?'SELECTED':owned?'SELECT':'BUY · '+price+' COINS')+'</button></article>'}).join("");
  shop.querySelectorAll("[data-car-tier]").forEach(button=>button.addEventListener("click",()=>{const tier=Number(button.dataset.carTier);if(garage.ownedTiers.includes(tier))selectCarTier(tier);else buyCarTier(tier)}));
  list.innerHTML=UPGRADE_TYPES.map(item=>{
   const level=garage.levels[item.id],max=level>=5,cost=upgradeCost(item),gain=carProfile().upgrades[item.id];
@@ -614,6 +631,10 @@ async function joinGame(){
    room=null;roomAction=null;localPeerId=null;mode="menu";
   }
  },45000);
+}
+function setMenuTab(tab){
+ document.querySelectorAll("[data-menu-tab]").forEach(button=>button.classList.toggle("active",button.dataset.menuTab===tab));
+ document.querySelectorAll(".menu-tab-content").forEach(panel=>{const active=panel.id==="menuTab"+tab[0].toUpperCase()+tab.slice(1);panel.hidden=!active;panel.classList.toggle("active",active)});
 }
 renderLeaderboard();renderGarage();
 let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.04);last=now;if(car&&["solo","network","host"].includes(mode)){if(mode==="solo"||roomPhase==="racing")raceClock+=dt;drive(dt);if(mode==="solo"){aiDrive(dt);resolveCarCollisions()}if(mode==="network"){netClock+=dt;if(netClock>.05){sendToHost();netClock=0}}if(mode==="host"){netClock+=dt;if(netClock>.05){updateMultiplayerRace();resolveCarCollisions();broadcast();netClock=0}}follow(dt)}updateSmoke(dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
