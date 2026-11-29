@@ -260,7 +260,7 @@ function makeTrack(s){
   for(const x of [-.78,.78]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.1,.35,1.15),paint);rail.position.set(x,1.35,-1.35);g.add(rail)}
  }
  for(const x of [-s.wheelX,s.wheelX])for(const z of [-s.wheelZ,s.wheelZ]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.28,12),rubber);w.rotation.z=Math.PI/2;w.position.set(x,.48,z);g.add(w)}
- scene.add(g);g.userData={name,speed:0,heading:0,progress:0,variant:Math.abs(variant)%styles.length,tier:Math.max(1,Math.min(7,Math.abs(variant)||1))};return g
+ scene.add(g);g.userData={name,speed:0,heading:0,progress:0,variant:Math.abs(variant)%styles.length,tier:Math.max(1,Math.min(7,Math.abs(variant)+1))};return g
 }
 function nearest(p){
  let best=Infinity,bestIndex=0,bestPoint=points[0];
