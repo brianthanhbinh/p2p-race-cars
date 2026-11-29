@@ -38,8 +38,10 @@ const CAR_TIERS=[
  {tier:11,name:"Tier 11",topSpeed:121,acceleration:55,handling:1.3,cost:2.7,upgrades:{engine:8.5,accel:8,handling:.10,dash:1,rocket:20,tires:.014,armor:.09}},
  {tier:12,name:"Tier 12",topSpeed:127,acceleration:58,handling:1.24,cost:2.9,upgrades:{engine:9,accel:8.5,handling:.095,dash:1,rocket:22,tires:.015,armor:.095}}
 ];
-const carProfile=(tier=garage?.selectedTier||1)=>CAR_TIERS[Math.max(1,Math.min(12,Number(tier)||1))-1];
-const UPGRADE_TYPES=[
+for(let tier=13;tier<=50;tier++){
+ const n=tier-12,prev=CAR_TIERS[tier-2];
+ CAR_TIERS.push({tier,name:"Tier "+tier,topSpeed:Math.round(127+n*2.15),acceleration:Math.round(58+n*1.12),handling:Math.max(.52,1.24-n*.018),cost:Number((2.9*Math.pow(1.075,n)).toFixed(3)),upgrades:{engine:Number((9+n*.32).toFixed(2)),accel:Number((8.5+n*.28).toFixed(2)),handling:Math.max(.035,.095-n*.0014),dash:1,rocket:22+n*1.8,tires:.015+n*.0009,armor:.095+n*.004}});
+}const UPGRADE_TYPES=[
  {id:"engine",name:"Engine",desc:"Raises your maximum speed",base:120},
  {id:"accel",name:"Acceleration",desc:"Reach top speed faster",base:100},
  {id:"handling",name:"Handling",desc:"Turn more sharply",base:110},
@@ -49,13 +51,13 @@ const UPGRADE_TYPES=[
  {id:"armor",name:"Reinforced Bumper",desc:"Reduce speed lost when hitting obstacles",base:150}
 ];
 function emptyUpgradeLevels(){return Object.fromEntries(UPGRADE_TYPES.map(x=>[x.id,0]))}
-function upgradeLimit(tier=garage?.selectedTier||1){return Math.max(3,Math.min(14,Number(tier)||1)+2)}
+function upgradeLimit(tier=garage?.selectedTier||1){return Math.max(3,Math.min(50,Number(tier)||1)+2)}
 function clampUpgradeLevels(levels,tier){const cap=upgradeLimit(tier);return Object.fromEntries(UPGRADE_TYPES.map(x=>[x.id,Math.max(0,Math.min(cap,Math.floor(Number(levels?.[x.id])||0)))]))}
-function loadGarage(){try{const v=JSON.parse(localStorage.getItem(GARAGE_KEY)||"null"),selectedTier=Math.max(1,Math.min(12,Number(v?.selectedTier)||1)),legacy=v?.levels||emptyUpgradeLevels(),carLevels=v?.carLevels||{},ownedTiers=Array.from(new Set([1,selectedTier,...(Array.isArray(v?.ownedTiers)?v.ownedTiers:[])].map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=12)));return {coins:Math.max(0,Number.isFinite(Number(v?.coins))?Number(v.coins):250),selectedTier,ownedTiers,carLevels,levels:clampUpgradeLevels(carLevels[selectedTier]||legacy,selectedTier)}}catch{return {coins:250,selectedTier:1,ownedTiers:[1],carLevels:{},levels:emptyUpgradeLevels()}}}
+function loadGarage(){try{const v=JSON.parse(localStorage.getItem(GARAGE_KEY)||"null"),selectedTier=Math.max(1,Math.min(50,Number(v?.selectedTier)||1)),legacy=v?.levels||emptyUpgradeLevels(),carLevels=v?.carLevels||{},ownedTiers=Array.from(new Set([1,selectedTier,...(Array.isArray(v?.ownedTiers)?v.ownedTiers:[])].map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=50)));return {coins:Math.max(0,Number.isFinite(Number(v?.coins))?Number(v.coins):250),selectedTier,ownedTiers,carLevels,levels:clampUpgradeLevels(carLevels[selectedTier]||legacy,selectedTier)}}catch{return {coins:250,selectedTier:1,ownedTiers:[1],carLevels:{},levels:emptyUpgradeLevels()}}}
 let garage=loadGarage();
 function saveGarage(){garage.carLevels[garage.selectedTier]={...garage.levels};try{localStorage.setItem(GARAGE_KEY,JSON.stringify(garage))}catch{}}
-const CAR_PRICES=[0,1000,2500,5000,8500,13000,20000,28000,38000,52000,70000,95000];
-function buyCarTier(tier){tier=Math.max(1,Math.min(12,Number(tier)||1));if(garage.ownedTiers.includes(tier)){selectCarTier(tier);return}const price=CAR_PRICES[tier-1];if(garage.coins<price)return;garage.coins-=price;garage.ownedTiers.push(tier);garage.ownedTiers.sort((a,b)=>a-b);selectCarTier(tier)}
+const CAR_PRICES=[0,1000,2500,5000,8500,13000,20000,28000,38000,52000,70000,95000];for(let tier=13;tier<=50;tier++)CAR_PRICES.push(Math.ceil(CAR_PRICES[tier-2]*1.4/1000)*1000);
+function buyCarTier(tier){tier=Math.max(1,Math.min(50,Number(tier)||1));if(garage.ownedTiers.includes(tier)){selectCarTier(tier);return}const price=CAR_PRICES[tier-1];if(garage.coins<price)return;garage.coins-=price;garage.ownedTiers.push(tier);garage.ownedTiers.sort((a,b)=>a-b);selectCarTier(tier)}
 function upgradeCost(item){return Math.ceil(item.base*carProfile().cost*(garage.levels[item.id]+1))}
 function selectCarTier(tier){tier=Math.max(1,Math.min(12,Number(tier)||1));if(!garage.ownedTiers.includes(tier))return;garage.carLevels[garage.selectedTier]={...garage.levels};garage.selectedTier=tier;garage.levels=clampUpgradeLevels(garage.carLevels[garage.selectedTier]||emptyUpgradeLevels(),garage.selectedTier);saveGarage();renderGarage();renderCarStats()}
 function renderCarStats(){const profile=carProfile(),el=$("carStats");if(el)el.textContent="Top speed "+profile.topSpeed+" · Acceleration "+profile.acceleration+" · Handling "+profile.handling.toFixed(2)+" · Upgrade cost ×"+profile.cost.toFixed(2)}
@@ -292,7 +294,7 @@ function makeTrack(s){
  flameOuter.rotation.x=Math.PI;flameOuter.position.set(0,-.35,-.15);rocketFlame.add(flameOuter);
  const flameInner=new THREE.Mesh(new THREE.ConeGeometry(.18,.9,10),new THREE.MeshBasicMaterial({color:0xfff2a0,transparent:true,opacity:.98}));
  flameInner.rotation.x=Math.PI;flameInner.position.set(0,-.48,-.15);rocketFlame.add(flameInner);g.add(rocketFlame);
- scene.add(g);g.userData={name,speed:0,heading:0,progress:0,rocketFlame,variant:Math.abs(variant)%styles.length,tier:Math.max(1,Math.min(12,Math.abs(variant)+1))};return g
+ scene.add(g);g.userData={name,speed:0,heading:0,progress:0,rocketFlame,variant:Math.abs(variant)%styles.length,tier:Math.max(1,Math.min(50,Math.abs(variant)+1))};return g
 }
 function nearest(p){
  let best=Infinity,bestIndex=0,bestPoint=points[0];
@@ -315,7 +317,7 @@ function resolveCarCollisions(){if(!["host","solo"].includes(mode))return;const 
 function ensureLobby(){if(lobbyWorld)scene.remove(lobbyWorld);const p=lobbyPosition(0),g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:0x347b88,roughness:.85}),deck=new THREE.Mesh(new THREE.BoxGeometry(90,.8,90),mat);deck.position.set(p.x,p.y-.45,p.z);deck.receiveShadow=true;g.add(deck);const railMat=new THREE.MeshStandardMaterial({color:0xe7f2f4});for(const [x,z,w,d] of [[-45,0,.6,90],[45,0,.6,90],[0,-45,90,.6],[0,45,90,.6]]){const rail=new THREE.Mesh(new THREE.BoxGeometry(w,1.2,d),railMat);rail.position.set(p.x+x,p.y+.2,p.z+z);g.add(rail)}scene.add(g);lobbyWorld=g;return g}
 let lobbyWorld=null;
 function resetAbilities(c){const u=c.userData;u.glideEnergy=100;u.rocketFuel=37+upgradeStat("rocket");u.rocketVelocity=0;u.rocketFlying=false;u.falling=false;u.dashMaxCharges=1+upgradeStat("dash");u.dashCharges=u.dashMaxCharges;u.dashCooldown=0;u.obstacleCooldown=0;u.padCooldown=0}
-function setup(seedValue,network=false){peerToTab.clear();seenChats.clear();multiplayerFinished=false;multiplayerFinal=[];multiplayerPrizesPaid=false;roomPhase=network?"lobby":"racing";$("raceBoard").hidden=true;$("finalStandings").hidden=true;$("lobbyPanel").hidden=!network;$("lobbyFinal").hidden=true;makeTrack(seedValue);for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car)scene.remove(car);$("roomCode").hidden=true;const playerTier=garage.selectedTier,playerColors=[0xffbd32,0x45a5ff,0xf16b73,0x80d88b,0xffc14d,0xb28cff,0x36d6c3,0xff4fa3,0x50b6ff,0xff8c42,0x9cff50,0xb68cff];car=makeCar($("name").value.trim()||"Racer",playerColors[playerTier-1],playerTier-1);place(car,-2);resetAbilities(car);lap=0;lastIndex=0;raceClock=0;done=false;mode=network?"network":"solo";$("menu").hidden=true;$("result").hidden=true;$("lobbyPanel").hidden=!network;$("chatPanel").hidden=!network;$("leaveSession").hidden=false;$("lap").textContent="LONG TRACK";$("net").textContent=network?(mode==="host"?"Hosting":"P2P connected"):"Solo race"}
+function setup(seedValue,network=false){peerToTab.clear();seenChats.clear();multiplayerFinished=false;multiplayerFinal=[];multiplayerPrizesPaid=false;roomPhase=network?"lobby":"racing";$("raceBoard").hidden=true;$("finalStandings").hidden=true;$("lobbyPanel").hidden=!network;$("lobbyFinal").hidden=true;makeTrack(seedValue);for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car)scene.remove(car);$("roomCode").hidden=true;const playerTier=garage.selectedTier,playerColors=[0xffbd32,0x45a5ff,0xf16b73,0x80d88b,0xffc14d,0xb28cff,0x36d6c3,0xff4fa3,0x50b6ff,0xff8c42,0x9cff50,0xb68cff];const playerColor=playerColors[(playerTier-1)%playerColors.length];car=makeCar($("name").value.trim()||"Racer",playerColor,playerTier-1);place(car,-2);resetAbilities(car);lap=0;lastIndex=0;raceClock=0;done=false;mode=network?"network":"solo";$("menu").hidden=true;$("result").hidden=true;$("lobbyPanel").hidden=!network;$("chatPanel").hidden=!network;$("leaveSession").hidden=false;$("lap").textContent="LONG TRACK";$("net").textContent=network?(mode==="host"?"Hosting":"P2P connected"):"Solo race"}
 function startSolo(){mode="solo";setup(Math.floor(Math.random()*0xffffffff),false);const opponents=[["Tier 1 Car",0x45a5ff,-7,1],["Tier 2 Car",0xf16b73,0,2],["Tier 3 Car",0x80d88b,7,3]];for(let i=0;i<opponents.length;i++){const [name,color,lane,tier]=opponents[i],ai=makeCar(name,color,tier-1);place(ai,lane);ai.userData.ai=true;ai.userData.tier=tier;remotes.set("ai"+i,{mesh:ai,ai:true})}}
 function updateAbilityBars(u){
  const dashMax=u.dashMaxCharges||1,dashCharges=THREE.MathUtils.clamp(u.dashCharges??dashMax,0,dashMax),dashReady=dashCharges/dashMax;
