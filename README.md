@@ -1,16 +1,14 @@
 # Random Rush
 
-Random Rush is a browser-based 3D racing game. The frontend is hosted on GitHub Pages.
+Random Rush is a browser-based 3D racing game hosted on GitHub Pages.
 
-## Multiplayer service
+## Multiplayer
 
-Multiplayer uses a standalone WebSocket signaling service and WebRTC data channels. If direct WebRTC cannot connect, game packets automatically fall back to WebSocket relay so players can still race without depending on P2A's PeerJS setup.
+Multiplayer uses **PeerJS for signaling** and **WebRTC data channels for peer-to-peer gameplay**.
 
-### Deploy the signaling service
+- PeerJS's public cloud helps players discover each other and exchange connection details.
+- After the connection is established, car positions, race updates, and chat travel directly between players over WebRTC.
+- There is no game server, WebSocket relay, Render service, or self-hosted backend in this project.
+- Direct connections can fail on networks that block WebRTC or cannot establish a usable ICE route. In that case, players need to try another network; the game does not relay gameplay through a server.
 
-1. Open Render and create a new **Blueprint** from this repository.
-2. Render reads `render.yaml` and creates `random-rush-signal-brianthanhbinh`.
-3. Wait for `/health` to report `ok: true`.
-4. The frontend expects `wss://random-rush-signal-brianthanhbinh.onrender.com`. If Render assigns another hostname, set `window.RR_SIGNAL_SERVER_URL` in `index.html` before `src/main.js` loads.
-
-The free Render service may sleep when idle; the first connection after inactivity can take longer.
+The PeerJS public cloud is an external service and its availability or free access is not guaranteed forever.
