@@ -37,3 +37,10 @@
 #menuTabUpgrades .upgrade-info b{font-size:13px}
 #menuTabUpgrades .upgrade-info small{font-size:11px}
 @media(max-width:620px){.car-shop{grid-template-columns:repeat(2,minmax(0,1fr))}.car-preview{height:100px}.menu-panel{width:min(520px,calc(100vw - 20px));padding:16px}.menu-tabs{margin:12px 0}.menu-tab{font-size:9px;padding:9px 4px}}
+
+
+/* Keep the rendered game canvas behind every interactive menu/control. */
+#game{position:fixed;inset:0;z-index:0;pointer-events:none}
+#game canvas{pointer-events:none}
+#menu,#result{z-index:20;pointer-events:auto}
+#menu button,#menu input,#result button,.lobby-panel button,.chat-panel button,.chat-panel input,.leave-session{pointer-events:auto}
