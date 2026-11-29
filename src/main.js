@@ -413,7 +413,7 @@ async function openRoom(code){
  room.onError(error=>{
   console.error("[Random Rush P2P] Trystero error",error);
   if(error.code==="relay-failed")$("net").textContent="Room discovery relay unavailable · retry";
-  else if(error.code==="peer-connect-failed")$("net").textContent="Peer found, but WebRTC could not connect · network may require TURN";
+  else if(error.code==="peer-connect-failed")$("net").textContent="Peer found, but direct WebRTC connection failed";
   else if(error.code==="room-full")$("net").textContent="Room is full";
   else $("net").textContent="P2P error · "+(error.code||"unknown");
  });
