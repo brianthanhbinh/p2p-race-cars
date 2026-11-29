@@ -456,6 +456,7 @@ function receive(message,from){
    if(!r){r={mesh:makeCar(message.name||"Racer",0x42a5ff),ai:false,finished:false,finishTime:0,waiting:roomPhase==="racing"};remotes.set(from,r)}
    r.mesh.userData.name=String(message.name||"Racer").slice(0,14);
    moveToLobby(r.mesh,Array.from(remotes.keys()).indexOf(from)+1);
+   $("net").textContent="Player connected";
    sendAction(snapshot(),from);broadcast();return;
   }
   if(message.type==="player"&&message.state){
