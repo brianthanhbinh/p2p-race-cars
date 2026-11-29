@@ -31,12 +31,12 @@
 </section>
 <section id="chatPanel" class="chat-panel" hidden><div id="chatMessages" class="chat-messages"></div><div class="chat-compose"><input id="chatInput" maxlength="180" placeholder="Message the room…"><button id="chatSend">Send</button></div></section><button id="leaveSession" class="leave-session" hidden>Leave session</button><aside id="sandboxPanel" hidden>
  <div class="sandbox-head"><b>TEST ATTRIBUTES</b><button id="sandboxResetStats" type="button">Reset</button></div>
- <label>Top speed <output id="sbSpeedOut"></output><input id="sbSpeed" type="range" min="20" max="400" step="5"></label>
- <label>Acceleration <output id="sbAccelOut"></output><input id="sbAccel" type="range" min="5" max="250" step="5"></label>
- <label>Handling <output id="sbHandlingOut"></output><input id="sbHandling" type="range" min="0.2" max="8" step="0.1"></label>
- <label>Dash charges <output id="sbDashOut"></output><input id="sbDash" type="range" min="0" max="20" step="1"></label>
- <label>Rocket fuel <output id="sbFuelOut"></output><input id="sbFuel" type="range" min="0" max="500" step="5"></label>
- <label>Glide energy <output id="sbGlideOut"></output><input id="sbGlide" type="range" min="0" max="500" step="5"></label>
+ <label>Top speed <input id="sbSpeed" type="number" min="20" max="400" step="5"></label>
+ <label>Acceleration <input id="sbAccel" type="number" min="5" max="250" step="5"></label>
+ <label>Handling <input id="sbHandling" type="number" min="0.2" max="8" step="0.1"></label>
+ <label>Dash charges <input id="sbDash" type="number" min="0" max="20" step="1"></label>
+ <label>Rocket fuel <input id="sbFuel" type="number" min="0" max="500" step="5"></label>
+ <label>Glide energy <input id="sbGlide" type="number" min="0" max="500" step="5"></label>
  <small>Temporary settings · reset when you leave the test area</small>
 </aside><section id="lobbyPanel" class="lobby-panel" hidden><b id="lobbyStatus">Waiting in lobby</b><p>Drive around the lobby with WASD / arrows, but stay inside the platform. Finished racers can use Next spectator to watch active racers.</p><button id="hostStart" class="primary" hidden>Start race</button><button id="spectateNext">Next spectator</button><div id="lobbyFinal" hidden><h3>LAST RACE RESULTS</h3><ol id="lobbyFinalRows"></ol></div></section><section id="raceBoard" class="race-board" hidden><h3>RACE STANDINGS</h3><ol id="raceBoardRows"></ol></section><section id="result" class="panel" hidden><h2>Race finished!</h2><p id="resultText"></p><div id="finalStandings" class="final-standings" hidden><h3>FINAL LEADERBOARD</h3><ol id="finalBoardRows"></ol></div><button class="primary" id="again">New random track</button></section>
 <script type="module" src="./src/main.js?v=garage-3d-1"></script></body></html>
