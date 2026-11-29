@@ -39,7 +39,7 @@ const CAR_TIERS=[
  {tier:12,name:"Tier 12",topSpeed:127,acceleration:58,handling:1.24,cost:2.9,upgrades:{engine:9,accel:8.5,handling:.095,dash:1,rocket:22,tires:.015,armor:.095}}
 ];
 for(let tier=13;tier<=50;tier++){
- const n=tier-12,prev=CAR_TIERS[tier-2];
+ const n=tier-12;
  CAR_TIERS.push({tier,name:"Tier "+tier,topSpeed:Math.round(127+n*2.15),acceleration:Math.round(58+n*1.12),handling:Math.max(.52,1.24-n*.018),cost:Number((2.9*Math.pow(1.075,n)).toFixed(3)),upgrades:{engine:Number((9+n*.32).toFixed(2)),accel:Number((8.5+n*.28).toFixed(2)),handling:Math.max(.035,.095-n*.0014),dash:1,rocket:22+n*1.8,tires:.015+n*.0009,armor:.095+n*.004}});
 }const UPGRADE_TYPES=[
  {id:"engine",name:"Engine",desc:"Raises your maximum speed",base:120},
@@ -59,7 +59,7 @@ function saveGarage(){garage.carLevels[garage.selectedTier]={...garage.levels};t
 const CAR_PRICES=[0,1000,2500,5000,8500,13000,20000,28000,38000,52000,70000,95000];for(let tier=13;tier<=50;tier++)CAR_PRICES.push(Math.ceil(CAR_PRICES[tier-2]*1.4/1000)*1000);
 function buyCarTier(tier){tier=Math.max(1,Math.min(50,Number(tier)||1));if(garage.ownedTiers.includes(tier)){selectCarTier(tier);return}const price=CAR_PRICES[tier-1];if(garage.coins<price)return;garage.coins-=price;garage.ownedTiers.push(tier);garage.ownedTiers.sort((a,b)=>a-b);selectCarTier(tier)}
 function upgradeCost(item){return Math.ceil(item.base*carProfile().cost*(garage.levels[item.id]+1))}
-function selectCarTier(tier){tier=Math.max(1,Math.min(12,Number(tier)||1));if(!garage.ownedTiers.includes(tier))return;garage.carLevels[garage.selectedTier]={...garage.levels};garage.selectedTier=tier;garage.levels=clampUpgradeLevels(garage.carLevels[garage.selectedTier]||emptyUpgradeLevels(),garage.selectedTier);saveGarage();renderGarage();renderCarStats()}
+function selectCarTier(tier){tier=Math.max(1,Math.min(50,Number(tier)||1));if(!garage.ownedTiers.includes(tier))return;garage.carLevels[garage.selectedTier]={...garage.levels};garage.selectedTier=tier;garage.levels=clampUpgradeLevels(garage.carLevels[garage.selectedTier]||emptyUpgradeLevels(),garage.selectedTier);saveGarage();renderGarage();renderCarStats()}
 function renderCarStats(){const profile=carProfile(),el=$("carStats");if(el)el.textContent="Top speed "+profile.topSpeed+" · Acceleration "+profile.acceleration+" · Handling "+profile.handling.toFixed(2)+" · Upgrade cost ×"+profile.cost.toFixed(2)}
 
 function carPreviewSvg(tier){
