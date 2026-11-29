@@ -14,3 +14,26 @@
 .chat-panel{position:fixed;right:18px;bottom:18px;width:min(310px,calc(100vw - 36px));z-index:9;padding:10px;border-radius:12px;background:#10283cdd;border:1px solid #ffffff55;color:white;backdrop-filter:blur(8px)}.chat-messages{height:130px;overflow:auto;font-size:11px;line-height:1.5}.chat-line{padding:3px 2px;overflow-wrap:anywhere}.chat-line b{color:#ffdc63}.chat-compose{display:flex;gap:6px;margin-top:7px}.chat-compose input{min-width:0;margin:0;padding:9px}.chat-compose button{padding:8px 10px;font-size:11px}.leave-session{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:12;padding:8px 13px;background:#a83d48;color:white;font-size:11px}.chat-panel[hidden],.leave-session[hidden]{display:none}
 
 .car-stats{font-size:10px!important;color:#ffdc63!important;margin:6px 0 10px!important}.garage-subtitle{font-size:10px;letter-spacing:1px;color:#9fb2c3;margin:12px 0 5px}.car-shop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.car-shop-card{padding:9px;border:1px solid #ffffff20;border-radius:8px;background:#10283c88;min-width:0}.car-shop-card.selected{border-color:#ffdc63;background:#3a321b66}.car-shop-head{display:flex;justify-content:space-between;gap:4px;align-items:center}.car-shop-head b{font-size:11px}.car-shop-head span{font-size:8px;color:#ffdc63}.car-shop-card small{display:block;color:#9fb2c3;font-size:9px;margin:5px 0;line-height:1.4}.car-shop-card button{width:100%;padding:7px 4px;font-size:9px;background:#23617a}.car-shop-card button:disabled{opacity:.55;cursor:default}
+
+.menu-panel{width:min(680px,calc(100vw - 28px));}
+.menu-tabs{display:flex;gap:7px;margin:16px 0 13px;padding:5px;border-radius:11px;background:#091827}
+.menu-tab{flex:1;padding:10px 8px;background:transparent;color:#9fb2c3;font-size:10px;letter-spacing:1px}
+.menu-tab.active{background:#ffcf38;color:#172333}
+.menu-tab-content[hidden]{display:none}
+.menu-tab-content{min-height:180px}
+.shop-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:2px 0 8px}
+.shop-heading h3{font-size:12px;letter-spacing:1px;margin:0}
+.shop-heading span{font-size:12px;font-weight:800;color:#ffdc63}
+.car-shop{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.car-shop-card{padding:9px;background:linear-gradient(155deg,#19364e,#0d1d2e);border-color:#ffffff22;transition:transform .15s,border-color .15s,background .15s}
+.car-shop-card:hover{transform:translateY(-2px);border-color:#7cc9ed}
+.car-shop-card.selected{border-color:#ffdc63;background:linear-gradient(155deg,#51451e,#182b3d);box-shadow:0 0 0 1px #ffdc6333}
+.car-preview{display:block;width:100%;height:112px;margin:0 auto 7px;filter:drop-shadow(0 5px 5px #0006)}
+.car-shop-head b{font-size:11px}
+.car-shop-head span{font-size:8px}
+.car-shop-card small{min-height:28px;font-size:9px}
+.car-shop-card button{margin-top:3px}
+#menuTabUpgrades .upgrade{padding:11px 2px}
+#menuTabUpgrades .upgrade-info b{font-size:13px}
+#menuTabUpgrades .upgrade-info small{font-size:11px}
+@media(max-width:620px){.car-shop{grid-template-columns:repeat(2,minmax(0,1fr))}.car-preview{height:100px}.menu-panel{width:min(520px,calc(100vw - 20px));padding:16px}.menu-tabs{margin:12px 0}.menu-tab{font-size:9px;padding:9px 4px}}
