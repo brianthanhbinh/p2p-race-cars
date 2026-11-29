@@ -53,7 +53,9 @@
 #sandboxPanel[hidden]{display:none}#sandboxPanel .sandbox-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:#ffdc63;font-size:12px;letter-spacing:1px}
 #sandboxPanel .sandbox-head button{padding:6px 9px;font-size:10px;background:#23617a}
 #sandboxPanel label{margin:8px 0 5px;font-size:11px;color:#d6e5ef}
-#sandboxPanel label output{float:right;color:#ffdc63;font-variant-numeric:tabular-nums}
-#sandboxPanel input[type=range]{display:block;width:100%;height:18px;padding:0;margin:4px 0 0;accent-color:#39d5c3;background:transparent}
+#sandboxPanel label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#sandboxPanel input[type=number]{width:104px;min-width:0;padding:7px 8px;margin:0;border:1px solid #45677d;border-radius:7px;background:#071b2b;color:#fff;font:600 12px inherit;font-variant-numeric:tabular-nums;text-align:right;outline:none}
+#sandboxPanel input[type=number]:focus{border-color:#39d5c3;box-shadow:0 0 0 2px #39d5c333}
+#sandboxPanel input[type=number]::-webkit-inner-spin-button{opacity:1}
 #sandboxPanel small{display:block;margin-top:8px;color:#91a8bb;font-size:9px}
-@media(max-width:600px){#sandboxPanel{top:auto;bottom:12px;right:10px;width:205px;max-height:45vh;padding:9px 11px}#sandboxPanel label{margin:5px 0;font-size:10px}}
+@media(max-width:600px){#sandboxPanel{top:auto;bottom:12px;right:10px;width:205px;max-height:45vh;padding:9px 11px}#sandboxPanel label{margin:6px 0;font-size:10px}#sandboxPanel input[type=number]{width:88px;padding:6px}}
