@@ -438,8 +438,9 @@ async function openRoom(code){
  });
  room.onError(error=>{
   console.error("[Random Rush P2P] Trystero error",error);
-  if(error.code==="relay-failed")$("net").textContent="Signaling relay unavailable · same-device tabs can still link";
-  else if(error.code==="peer-connect-failed")$("net").textContent="WebRTC link failed · same-device tabs use the local tab link";
+  const localLinkReady=mode==="host"?Array.from(remotes.keys()).some(id=>id.startsWith("tab-")):!!(mode==="network"&&hostPeerId?.startsWith("tab-"));
+  if(error.code==="relay-failed"&&!localLinkReady)$("net").textContent="Signaling relay unavailable · same-device tabs can still link";
+  else if(error.code==="peer-connect-failed"&&!localLinkReady)$("net").textContent="WebRTC link failed · same-device tabs use the local tab link";
   else if(error.code==="room-full")$("net").textContent="Room is full";
   else $("net").textContent="P2P error · "+(error.code||"unknown");
  });
