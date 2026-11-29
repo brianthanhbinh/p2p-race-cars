@@ -11,7 +11,7 @@ const server=http.createServer((req,res)=>{
  if(!file.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
  fs.readFile(file,(err,data)=>{if(err){res.writeHead(404);res.end("Not found");return;}res.writeHead(200,{"content-type":mime[path.extname(file)]||"application/octet-stream"});res.end(data);});
 });
-let browser;
+let browser,hostPage,joinPage;
 const diagnostics=[];
 try{
  await new Promise(resolve=>server.listen(4173,"127.0.0.1",resolve));
@@ -21,6 +21,7 @@ try{
  const sameDeviceContext=await browser.newContext();
  const host=await sameDeviceContext.newPage();
  const join=await sameDeviceContext.newPage();
+ hostPage=host;joinPage=join;
  for(const [label,page] of [["host",host],["join",join]]){
   page.on("pageerror",e=>diagnostics.push(label+" pageerror: "+e.message));
   page.on("console",m=>{if(m.type()==="error")diagnostics.push(label+" console: "+m.text())});
@@ -43,6 +44,10 @@ try{
  console.log("PASS: host race-start message reached the joining browser.");
  if(diagnostics.length)throw new Error("Browser diagnostics: "+diagnostics.join("\n"));
 }catch(error){
+ let state="";
+ try{state="host #net="+await hostPage.locator("#net").textContent({timeout:2000})+" | join #net="+await joinPage.locator("#net").textContent({timeout:2000})}catch(e){state="(could not read #net: "+e.message+")"}
+ const esc=t=>String(t).replace(/%/g,"%25").replace(/\r/g,"%0D").replace(/\n/g,"%0A");
+ console.log("::error title=P2P test failure detail::"+esc(String(error.message).split("\n").slice(0,3).join("\n")+"\n"+String(error.stack).split("\n").filter(l=>l.includes("p2p-self-test")).slice(0,2).join("\n")+"\n"+state+"\ndiagnostics: "+diagnostics.join(" || ").slice(0,1500)));
  console.error("FAIL: Trystero two-browser integration test",error);
  if(diagnostics.length)console.error("Browser diagnostics:",diagnostics.join("\n"));
  process.exitCode=1;
