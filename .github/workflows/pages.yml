@@ -43,5 +43,5 @@ jobs:
         run: npm install --no-save playwright
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Test Trystero host and join in separate browser contexts
+      - name: Test same-device host and join in two tabs
         run: node tests/p2p-self-test.mjs
