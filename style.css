@@ -44,3 +44,5 @@
 #game canvas{pointer-events:none}
 #menu,#result{z-index:20;pointer-events:auto}
 #menu button,#menu input,#result button,.lobby-panel button,.chat-panel button,.chat-panel input,.leave-session{pointer-events:auto}
+
+.car-preview-3d{display:block;width:100%;height:112px;object-fit:contain;margin:0 auto 7px;border-radius:7px;background:#142438;filter:drop-shadow(0 5px 5px #0006)}@media(max-width:620px){.car-preview-3d{height:100px}}
