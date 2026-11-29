@@ -433,6 +433,37 @@ function awardMultiplayerPrizes(rows){if(mode!=="host"||multiplayerPrizesPaid)re
 // Match P2A's working WebRTC ICE setup. PeerJS's older bundled client
 // only uses STUN by default; TURN relay candidates are needed on networks
 // where direct browser-to-browser ICE negotiation cannot complete.
+function installWebRTCDiagnostics(){
+ if(window.__rrWebRTCDiagnostics||typeof window.RTCPeerConnection!=="function")return;
+ window.__rrWebRTCDiagnostics=true;
+ const Native=window.RTCPeerConnection;
+ window.RTCPeerConnection=new Proxy(Native,{
+  construct(target,args){
+   const pc=Reflect.construct(target,args);
+   const log=(event,extra={})=>{
+    const info={event,iceConnectionState:pc.iceConnectionState,iceGatheringState:pc.iceGatheringState,connectionState:pc.connectionState,...extra};
+    console.info("[Random Rush WebRTC]",info);
+    if(event==="iceconnectionstatechange"||event==="connectionstatechange"){
+     const status=$("net");
+     if(status&&["failed","disconnected","closed"].includes(pc.iceConnectionState)){
+      status.textContent="WebRTC "+pc.iceConnectionState+" · check F12 console";
+     }
+    }
+   };
+   pc.addEventListener("iceconnectionstatechange",()=>log("iceconnectionstatechange"));
+   pc.addEventListener("icegatheringstatechange",()=>log("icegatheringstatechange"));
+   pc.addEventListener("connectionstatechange",()=>log("connectionstatechange"));
+   pc.addEventListener("icecandidate",event=>{
+    if(event.candidate){
+     const candidate=event.candidate;
+     log("icecandidate",{candidateType:candidate.type,protocol:candidate.protocol,address:candidate.address||"(hidden)",url:candidate.url||""});
+    }else log("icecandidate-complete");
+   });
+   return pc;
+  }
+ });
+ console.info("[Random Rush WebRTC] diagnostics installed");
+}
 function createPeer(...args){
  if(window.peerJsLoadFailed||typeof window.Peer!=="function"){$("net").textContent="PeerJS failed to load. Refresh and try again.";throw new Error("PeerJS is unavailable.")}
  const defaultIceServers=[
@@ -446,7 +477,7 @@ function createPeer(...args){
  const suppliedIceServers=Array.isArray(suppliedConfig.iceServers)?suppliedConfig.iceServers:[];
  const options={
   ...suppliedOptions,
-  debug:suppliedOptions.debug??2,
+  debug:suppliedOptions.debug??3,
   config:{
    ...suppliedConfig,
    iceServers:[...defaultIceServers,...suppliedIceServers],
@@ -461,6 +492,7 @@ function createPeer(...args){
   turnServers:defaultIceServers[2].urls,
   candidatePoolSize:options.config.iceCandidatePoolSize
  });
+ installWebRTCDiagnostics();
  peer=new window.Peer(...args);
  peer.on("open",()=>{$("net").textContent=mode==="host"?"Hosting · room ready":"Signaling connected · finding host"});
  peer.on("connection",accept);
