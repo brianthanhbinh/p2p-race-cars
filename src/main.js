@@ -424,7 +424,7 @@ async function openRoom(code){
  room.onPeerJoin(({peerId})=>{
   if(mode==="host"){
    sendAction(snapshot(),peerId);
-   $("net").textContent="Player connected";
+   $("net").textContent="Peer discovered · waiting for player";
   }else if(mode==="network"){
    sendAction({type:"hello",name:car?.userData.name||"Racer",tabId:localTabId},peerId);
   }
