@@ -7,9 +7,9 @@ const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,700);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;$("game").appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe4f7ff,0x4e6848,2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-60,90,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.MeshStandardMaterial({color:0x64a96b}));floor.rotation.x=-Math.PI/2;floor.position.y=-1;floor.receiveShadow=true;scene.add(floor);
-const keys={};window.addEventListener("keydown",e=>{keys[e.code]=true;keys[e.key]=true;if(e.code==="Digit1"||e.code==="Numpad1"||e.key==="1"||e.which===49)keys.Rocket1=true;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","Digit1","Numpad1"].includes(e.code)||e.key==="1"||e.which===49)e.preventDefault();if(e.code==="KeyR"&&mode==="solo")startSolo()});window.addEventListener("keyup",e=>{keys[e.code]=false;keys[e.key]=false;if(e.code==="Digit1"||e.code==="Numpad1"||e.key==="1"||e.which===49)keys.Rocket1=false});window.addEventListener("blur",()=>{keys.Rocket1=false});
+const keys={};const isTyping=e=>{const t=e.target;return !!t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable)};window.addEventListener("keydown",e=>{if(isTyping(e))return;keys[e.code]=true;keys[e.key]=true;if(e.code==="Digit1"||e.code==="Numpad1"||e.key==="1"||e.which===49)keys.Rocket1=true;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","Digit1","Numpad1"].includes(e.code)||e.key==="1"||e.which===49)e.preventDefault();if(e.code==="KeyR"&&mode==="solo")startSolo()});window.addEventListener("keyup",e=>{keys[e.code]=false;keys[e.key]=false;if(e.code==="Digit1"||e.code==="Numpad1"||e.key==="1"||e.which===49)keys.Rocket1=false});window.addEventListener("blur",()=>{for(const k in keys)keys[k]=false});
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-let points=[],trackGroup=null,car=null,remotes=new Map(),room=null,roomAction=null,localPeerId=null,hostPeerId=null,joinTimer=null,localChannel=null,localHeartbeat=null,localTabId="tab-"+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)),mode="menu",seed=0,lap=0,lastIndex=0,raceClock=0,done=false,netClock=0,remoteId=0,multiplayerFinished=false,multiplayerFinal=[],roomPhase="lobby",spectatorIndex=0,multiplayerPrizesPaid=false;
+let points=[],trackGroup=null,car=null,remotes=new Map(),room=null,roomAction=null,localPeerId=null,hostPeerId=null,joinTimer=null,mode="menu",seed=0,lap=0,lastIndex=0,raceClock=0,done=false,netClock=0,remoteId=0,multiplayerFinished=false,multiplayerFinal=[],roomPhase="lobby",spectatorIndex=0,multiplayerPrizesPaid=false;
 const N=900,W=30;
 let hazards=[],speedPads=[],mudPatches=[],fenceSegments=[];
 let smokeParticles=[],smokeClock=0;
@@ -33,7 +33,7 @@ const UPGRADE_TYPES=[
  {id:"tires",name:"All-terrain Tires",desc:"Less slowdown on muddy patches",base:130},
  {id:"armor",name:"Reinforced Bumper",desc:"Reduce speed lost when hitting obstacles",base:150}
 ];
-function loadGarage(){try{const v=JSON.parse(localStorage.getItem(GARAGE_KEY)||"null");return {coins:Math.max(0,Number.isFinite(Number(v?.coins))?Number(v.coins):250),levels:Object.fromEntries(UPGRADE_TYPES.map(x=>[x.id,Math.max(0,Math.min(5,Number(v?.levels?.[x.id])||0))]))}}catch{return {coins:250,levels:{engine:0,accel:0,handling:0,dash:0}}}}
+function loadGarage(){try{const v=JSON.parse(localStorage.getItem(GARAGE_KEY)||"null");return {coins:Math.max(0,Number.isFinite(Number(v?.coins))?Number(v.coins):250),levels:Object.fromEntries(UPGRADE_TYPES.map(x=>[x.id,Math.max(0,Math.min(5,Number(v?.levels?.[x.id])||0))]))}}catch{return {coins:250,levels:Object.fromEntries(UPGRADE_TYPES.map(x=>[x.id,0]))}}}
 let garage=loadGarage();
 function saveGarage(){try{localStorage.setItem(GARAGE_KEY,JSON.stringify(garage))}catch{}}
 function upgradeCost(item){return item.base*(garage.levels[item.id]+1)}
@@ -231,7 +231,7 @@ function nearest(p){
  }
  return {distance:Math.sqrt(best),index:bestIndex,point:bestPoint}
 }
-function place(c,lane=0){const p=points[0],t=points[1].clone().sub(p).normalize(),side=new THREE.Vector3(-t.z,0,t.x);c.position.copy(p).addScaledVector(side,lane);c.position.y=p.y-.06;c.rotation.y=Math.atan2(t.x,t.z);c.userData.heading=c.rotation.y;c.userData.speed=0}
+function place(c,lane=0){const p=points[0],t=points[1].clone().sub(p).normalize(),side=new THREE.Vector3(-t.z,0,t.x);c.position.copy(p).addScaledVector(side,lane);c.position.y=p.y-.06;c.rotation.y=Math.atan2(t.x,t.z);c.userData.heading=c.rotation.y;c.userData.speed=0;c.userData.falling=false;c.userData.rocketFlying=false;c.userData.rocketVelocity=0;c.rotation.x=0}
 function lobbyPosition(index=0){const p=points[0],t=points[1].clone().sub(p).setY(0).normalize(),side=new THREE.Vector3(-t.z,0,t.x);return p.clone().addScaledVector(side,75).addScaledVector(t,((index%8)-3.5)*5).setY(p.y+.08)}
 function moveToLobby(c,index=0){const p=lobbyPosition(index);c.position.copy(p);c.rotation.y=Math.atan2(points[1].x-points[0].x,points[1].z-points[0].z);c.userData.heading=c.rotation.y;c.userData.speed=0;c.userData.falling=false;c.userData.rocketFlying=false;c.userData.rocketVelocity=0}
 function clampLobbyPosition(position){const center=lobbyPosition(0);position.x=THREE.MathUtils.clamp(position.x,center.x-42,center.x+42);position.z=THREE.MathUtils.clamp(position.z,center.z-42,center.z+42);position.y=center.y;return position}
@@ -239,7 +239,8 @@ function driveLobby(dt){if(!car)return;const u=car.userData,forward=keys.KeyW||k
 function resolveCarCollisions(){if(!["host","solo"].includes(mode))return;const players=[{mesh:car},...Array.from(remotes.values()).filter(r=>mode==="solo"||!r.ai).map(r=>({mesh:r.mesh,remote:r}))];for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){const a=players[i],b=players[j],pa=a.mesh.position,pb=b.mesh.position;if(Math.abs(pa.y-pb.y)>2.5)continue;let dx=pb.x-pa.x,dz=pb.z-pa.z,dist=Math.hypot(dx,dz),min=3.5;if(dist>=min)continue;if(dist<.001){dx=1;dz=0;dist=1}const push=(min-dist)*.52,nx=dx/dist,nz=dz/dist;pa.x-=nx*push;pa.z-=nz*push;pb.x+=nx*push;pb.z+=nz*push;if(a.remote)a.remote.mesh.userData.speed=(a.remote.mesh.userData.speed||0)*.72;else car.userData.speed*=.72;if(b.remote)b.remote.mesh.userData.speed=(b.remote.mesh.userData.speed||0)*.72;else car.userData.speed*=.72}if(mode==="host"){if(roomPhase!=="racing"||car.userData.raceFinished)clampLobbyPosition(car.position);for(const r of remotes.values())if(!r.ai&&(r.waiting||r.finished||roomPhase!=="racing"))clampLobbyPosition(r.mesh.position)}}
 function ensureLobby(){if(lobbyWorld)scene.remove(lobbyWorld);const p=lobbyPosition(0),g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:0x347b88,roughness:.85}),deck=new THREE.Mesh(new THREE.BoxGeometry(90,.8,90),mat);deck.position.set(p.x,p.y-.45,p.z);deck.receiveShadow=true;g.add(deck);const railMat=new THREE.MeshStandardMaterial({color:0xe7f2f4});for(const [x,z,w,d] of [[-45,0,.6,90],[45,0,.6,90],[0,-45,90,.6],[0,45,90,.6]]){const rail=new THREE.Mesh(new THREE.BoxGeometry(w,1.2,d),railMat);rail.position.set(p.x+x,p.y+.2,p.z+z);g.add(rail)}scene.add(g);lobbyWorld=g;return g}
 let lobbyWorld=null;
-function setup(seedValue,network=false){multiplayerFinished=false;multiplayerFinal=[];multiplayerPrizesPaid=false;roomPhase=network?"lobby":"racing";$("raceBoard").hidden=true;$("finalStandings").hidden=true;$("lobbyPanel").hidden=!network;$("lobbyFinal").hidden=true;makeTrack(seedValue);for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car)scene.remove(car);$("roomCode").hidden=true;car=makeCar($("name").value.trim()||"Racer",0xffbd32);place(car,-2);car.userData.glideEnergy=100;car.userData.rocketFuel=45+upgradeStat("rocket")*12;car.userData.rocketVelocity=0;car.userData.rocketFlying=false;car.userData.dashMaxCharges=1+upgradeStat("dash");car.userData.dashCharges=car.userData.dashMaxCharges;car.userData.dashCooldown=0;lap=0;lastIndex=0;raceClock=0;done=false;mode=network?"network":"solo";$("menu").hidden=true;$("result").hidden=true;$("lobbyPanel").hidden=!network;$("chatPanel").hidden=!network;$("leaveSession").hidden=false;$("lap").textContent="LONG TRACK";$("net").textContent=network?(mode==="host"?"Hosting":"P2P connected"):"Solo race"}
+function resetAbilities(c){const u=c.userData;u.glideEnergy=100;u.rocketFuel=45+upgradeStat("rocket")*12;u.rocketVelocity=0;u.rocketFlying=false;u.falling=false;u.dashMaxCharges=1+upgradeStat("dash");u.dashCharges=u.dashMaxCharges;u.dashCooldown=0;u.obstacleCooldown=0;u.padCooldown=0}
+function setup(seedValue,network=false){multiplayerFinished=false;multiplayerFinal=[];multiplayerPrizesPaid=false;roomPhase=network?"lobby":"racing";$("raceBoard").hidden=true;$("finalStandings").hidden=true;$("lobbyPanel").hidden=!network;$("lobbyFinal").hidden=true;makeTrack(seedValue);for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car)scene.remove(car);$("roomCode").hidden=true;car=makeCar($("name").value.trim()||"Racer",0xffbd32);place(car,-2);resetAbilities(car);lap=0;lastIndex=0;raceClock=0;done=false;mode=network?"network":"solo";$("menu").hidden=true;$("result").hidden=true;$("lobbyPanel").hidden=!network;$("chatPanel").hidden=!network;$("leaveSession").hidden=false;$("lap").textContent="LONG TRACK";$("net").textContent=network?(mode==="host"?"Hosting":"P2P connected"):"Solo race"}
 function startSolo(){mode="solo";setup(Math.floor(Math.random()*0xffffffff),false);for(let i=0;i<3;i++){const ai=makeCar(["Comet","Drift","Turbo"][i],[0x45a5ff,0xf16b73,0x80d88b][i]);place(ai,(i+1)*2);ai.userData.ai=true;remotes.set("ai"+i,{mesh:ai,ai:true})}}
 function updateAbilityBars(u){
  const dashMax=u.dashMaxCharges||1,dashCharges=THREE.MathUtils.clamp(u.dashCharges??dashMax,0,dashMax),dashReady=dashCharges/dashMax;
@@ -365,45 +366,19 @@ function drive(dt){
 function aiDrive(dt){for(const {mesh:c,ai} of remotes.values()){if(!ai)continue;const n=nearest(c.position),target=points[Math.min(N-1,n.index+8)],u=c.userData,desired=Math.atan2(target.x-c.position.x,target.z-c.position.z),diff=Math.atan2(Math.sin(desired-u.heading),Math.cos(desired-u.heading));u.heading+=THREE.MathUtils.clamp(diff,-2*dt,2*dt);u.speed=THREE.MathUtils.lerp(u.speed,25,dt*.8);c.position.x+=Math.sin(u.heading)*u.speed*dt;c.position.z+=Math.cos(u.heading)*u.speed*dt;c.position.y=n.point.y-.06;c.rotation.y=u.heading}}
 function follow(dt){if(!car)return;let target=car;if(mode!=="solo"&&(roomPhase!=="racing"||car.userData.raceFinished)){const targets=Array.from(remotes.values()).filter(r=>!r.ai&&!r.finished&&!r.waiting).map(r=>r.mesh);if(targets.length)target=targets[spectatorIndex%targets.length]}const h=target.userData.heading??target.rotation.y,offset=new THREE.Vector3(-Math.sin(h)*13,8,-Math.cos(h)*13),goal=target.position.clone().add(offset);camera.position.lerp(goal,1-Math.pow(.001,dt));camera.lookAt(target.position.clone().add(new THREE.Vector3(Math.sin(h)*5,1.5,Math.cos(h)*5)))}
 function myState(){return {id:mode==="host"?"host":(localPeerId||"player"),name:car?.userData.name||"Racer",x:car?.position.x||0,y:car?.position.y||0,z:car?.position.z||0,h:car?.rotation.y||0,finished:!!car?.userData.raceFinished,finishTime:car?.userData.finishTime||0,waiting:false}}
-function openLocalTabLink(code){
- if(typeof BroadcastChannel==="undefined")return;
- if(localChannel){localChannel.close();localChannel=null}
- if(localHeartbeat){clearInterval(localHeartbeat);localHeartbeat=null}
- localChannel=new BroadcastChannel("random-rush-local-"+code);
- localChannel.onmessage=({data})=>{
-  if(!data||data.from===localTabId)return;
-  if(data.kind==="announce"&&mode==="network"&&data.role==="host"){
-   hostPeerId=data.from;
-   localChannel.postMessage({kind:"data",from:localTabId,target:data.from,message:{type:"hello",name:car?.userData.name||"Racer"}});
-   $("net").textContent="Connecting through same-device tab link…";
-   if(joinTimer){clearTimeout(joinTimer);joinTimer=null}
-   return;
-  }
-  if(data.kind==="data"&&(!data.target||data.target===localTabId)){receive(data.message,data.from);return}
-  if(data.kind==="bye"){
-   if(mode==="host"){removeRemote(data.from);broadcast({type:"leave",id:data.from})}
-   else if(data.from===hostPeerId){hostPeerId=null;$("net").textContent="Host tab disconnected"}
-  }
- };
- if(mode==="host"){
-  const announce=()=>localChannel?.postMessage({kind:"announce",role:"host",from:localTabId});
-  announce();localHeartbeat=setInterval(announce,900);
- }
-}
 function sendAction(message,target=null){
+ if(!roomAction)return;
  const options=target?{target}:undefined;
- const isLocalTarget=typeof target==="string"&&target.startsWith("tab-");
- if(roomAction&&!isLocalTarget)roomAction.send(message,options).catch(error=>console.warn("[Random Rush P2P] send failed",error));
- if(localChannel)localChannel.postMessage({kind:"data",from:localTabId,target,message});
+ roomAction.send(message,options).catch(error=>console.warn("[Random Rush P2P] send failed",error));
 }
 function snapshot(){return {type:"snapshot",host:true,seed,phase:roomPhase,players:[myState(),...Array.from(remotes.entries()).filter(([,r])=>!r.ai).map(([id,r])=>({id,name:r.mesh.userData.name,x:r.mesh.position.x,y:r.mesh.position.y,z:r.mesh.position.z,h:r.mesh.rotation.y,finished:!!r.finished,finishTime:r.finishTime||0,waiting:!!r.waiting}))]}}
 function applyStates(list){
  if(!Array.isArray(list))return;
  for(const p of list){
-  if(!p||typeof p.id!=="string"||![p.x,p.y,p.z,p.h].every(Number.isFinite)||p.id===localPeerId||p.id===localTabId)continue;
+  if(!p||typeof p.id!=="string"||![p.x,p.y,p.z,p.h].every(Number.isFinite)||p.id===localPeerId)continue;
   let r=remotes.get(p.id);
   if(!r){const mesh=makeCar(p.name||"Racer",0x42a5ff);r={mesh,ai:false,finished:false,finishTime:0,waiting:false};remotes.set(p.id,r)}
-  r.mesh.userData.name=String(p.name||"Racer").slice(0,14);r.mesh.position.set(p.x,p.y,p.z);r.mesh.rotation.y=p.h;r.finished=!!p.finished;r.finishTime=Number(p.finishTime)||0;r.waiting=!!p.waiting;
+  r.mesh.userData.name=String(p.name||"Racer").slice(0,14);r.mesh.position.set(p.x,p.y,p.z);r.mesh.rotation.y=p.h;r.mesh.userData.heading=p.h;r.finished=!!p.finished;r.finishTime=Number(p.finishTime)||0;r.waiting=!!p.waiting;
   if(p.finished)r.mesh.position.y=lobbyPosition(Array.from(remotes.keys()).indexOf(p.id)+1).y;
  }
 }
@@ -434,19 +409,17 @@ async function openRoom(code){
  room.onPeerLeave(({peerId})=>{
   removeRemote(peerId);
   if(mode==="host"){broadcast({type:"leave",id:peerId});$("net").textContent="Player disconnected"}
-  else if(peerId===hostPeerId){hostPeerId=null;$("net").textContent="Host disconnected"}
+  else if(peerId===hostPeerId){removeRemote("host");hostPeerId=null;$("net").textContent="Host disconnected"}
  });
  room.onError(error=>{
   console.error("[Random Rush P2P] Trystero error",error);
-  const localLinkReady=mode==="host"?Array.from(remotes.keys()).some(id=>id.startsWith("tab-")):!!(mode==="network"&&hostPeerId?.startsWith("tab-"));
-  if(error.code==="relay-failed"&&!localLinkReady)$("net").textContent="Signaling relay unavailable · same-device tabs can still link";
-  else if(error.code==="peer-connect-failed"&&!localLinkReady)$("net").textContent="WebRTC link failed · same-device tabs use the local tab link";
+  if(error.code==="relay-failed")$("net").textContent="Room discovery relay unavailable · retry";
+  else if(error.code==="peer-connect-failed")$("net").textContent="Peer found, but direct WebRTC connection failed";
   else if(error.code==="room-full")$("net").textContent="Room is full";
   else $("net").textContent="P2P error · "+(error.code||"unknown");
  });
  const self=await room.getSelf();
  localPeerId=self.peerId;
- openLocalTabLink(code);
  return self;
 }
 function receive(message,from){
@@ -457,7 +430,6 @@ function receive(message,from){
    if(!r){r={mesh:makeCar(message.name||"Racer",0x42a5ff),ai:false,finished:false,finishTime:0,waiting:roomPhase==="racing"};remotes.set(from,r)}
    r.mesh.userData.name=String(message.name||"Racer").slice(0,14);
    moveToLobby(r.mesh,Array.from(remotes.keys()).indexOf(from)+1);
-   $("net").textContent="Player connected";
    sendAction(snapshot(),from);broadcast();return;
   }
   if(message.type==="player"&&message.state){
@@ -465,7 +437,7 @@ function receive(message,from){
    let r=remotes.get(from);
    if(!r){r={mesh:makeCar(st.name||"Racer",0x42a5ff),ai:false,finished:false,finishTime:0,waiting:roomPhase==="racing"};remotes.set(from,r)}
    r.mesh.userData.name=String(st.name||r.mesh.userData.name||"Racer").slice(0,14);
-   r.mesh.position.set(st.x,st.y,st.z);r.mesh.rotation.y=st.h;
+   r.mesh.position.set(st.x,st.y,st.z);r.mesh.rotation.y=st.h;r.mesh.userData.heading=st.h;
    if(roomPhase!=="racing"||r.waiting||r.finished)clampLobbyPosition(r.mesh.position);
    return;
   }
@@ -484,10 +456,10 @@ function receive(message,from){
   $("hostStart").hidden=true;$("lobbyPanel").hidden=false;$("roomCode").hidden=false;$("roomCode").textContent="CONNECTED TO ROOM "+$("code").value.trim().toUpperCase();$("net").textContent="Connected · syncing race";
   applyStates(message.players||[]);return;
  }
- if(message.type==="states"){applyStates(message.players||[]);if(message.phase)roomPhase=message.phase;return}
+ if(message.type==="states"){applyStates(message.players||[]);if(message.phase&&(message.phase!=="racing"||roomPhase==="racing"))roomPhase=message.phase;return}
  if(message.type==="race-start"){
-  makeTrack(message.seed);seed=message.seed;roomPhase="racing";raceClock=0;car.userData.raceFinished=false;car.userData.finishTime=0;place(car,-2);
-  $("lobbyPanel").hidden=true;$("raceBoard").hidden=false;$("net").textContent="Race in progress";return;
+  makeTrack(message.seed);lobbyWorld=ensureLobby();seed=message.seed;roomPhase="racing";raceClock=0;multiplayerFinished=false;multiplayerFinal=[];car.userData.raceFinished=false;car.userData.finishTime=0;place(car,Number.isFinite(message.lanes?.[localPeerId])?message.lanes[localPeerId]:-2);resetAbilities(car);
+  $("lobbyFinal").hidden=true;$("lobbyPanel").hidden=true;$("raceBoard").hidden=false;$("net").textContent="Race in progress";return;
  }
  if(message.type==="race"){acceptRaceUpdate(message);return}
  if(message.type==="chat"){
@@ -509,12 +481,12 @@ function updateMultiplayerRace(){if(mode==="host"&&roomPhase==="racing"){
  if(netClock>.05)broadcast({type:"race",rows,complete:multiplayerFinished});
  showRaceBoard(rows);
 }}
-function acceptRaceUpdate(msg){if(!Array.isArray(msg.rows))return;showRaceBoard(msg.rows);if(msg.complete&&!multiplayerFinished)showMultiplayerResults(msg.rows)}
+function acceptRaceUpdate(msg){if(!Array.isArray(msg.rows))return;const idx=msg.rows.findIndex(r=>r.id===localPeerId);const mine=idx>=0?msg.rows[idx]:null;if(mine&&mine.finished&&car&&!car.userData.raceFinished){car.userData.raceFinished=true;car.userData.finishTime=Number(mine.time)||0;moveToLobby(car,0)}showRaceBoard(msg.rows);if(msg.complete&&!multiplayerFinished)showMultiplayerResults(msg.rows)}
 function startMultiplayerRace(){
  if(mode!=="host"||!["lobby","finished"].includes(roomPhase))return;
- multiplayerPrizesPaid=false;const nextSeed=Math.floor(Math.random()*0xffffffff);makeTrack(nextSeed);ensureLobby();seed=nextSeed;raceClock=0;multiplayerFinished=false;multiplayerFinal=[];$("lobbyFinal").hidden=true;$("raceBoard").hidden=false;car.userData.raceFinished=false;car.userData.finishTime=0;place(car,-2);
- for(const [i,[id,r]] of Array.from(remotes.entries()).filter(([,r])=>!r.ai).entries()){r.finished=false;r.finishTime=0;r.waiting=false;place(r.mesh,(i+1)*2)}
- roomPhase="racing";$("lobbyPanel").hidden=true;broadcast({type:"race-start",seed:nextSeed});broadcast();
+ multiplayerPrizesPaid=false;const nextSeed=Math.floor(Math.random()*0xffffffff);makeTrack(nextSeed);ensureLobby();seed=nextSeed;raceClock=0;multiplayerFinished=false;multiplayerFinal=[];$("lobbyFinal").hidden=true;$("raceBoard").hidden=false;car.userData.raceFinished=false;car.userData.finishTime=0;place(car,-2);resetAbilities(car);const lanes={};
+ for(const [i,[id,r]] of Array.from(remotes.entries()).filter(([,r])=>!r.ai).entries()){const lane=Math.min(14,(i+1)*2);r.finished=false;r.finishTime=0;r.waiting=false;lanes[id]=lane;place(r.mesh,lane)}
+ roomPhase="racing";$("lobbyPanel").hidden=true;broadcast({type:"race-start",seed:nextSeed,lanes});broadcast();
 }
 function addChatMessage(msg){if(!msg||typeof msg.text!=="string")return;const row=document.createElement("div");row.className="chat-line";row.innerHTML="<b>"+escapeText(msg.name||"Racer")+"</b> "+escapeText(msg.text.slice(0,180));$("chatMessages").appendChild(row);while($("chatMessages").children.length>40)$("chatMessages").firstChild.remove();$("chatMessages").scrollTop=$("chatMessages").scrollHeight}
 function sendChat(){
@@ -523,8 +495,6 @@ function sendChat(){
  if(mode==="host")broadcast(packet);else if(hostPeerId)sendAction(packet,hostPeerId);
 }
 async function leaveSession(){
- if(localChannel){try{localChannel.postMessage({kind:"bye",from:localTabId})}catch{}localChannel.close();localChannel=null}
- if(localHeartbeat){clearInterval(localHeartbeat);localHeartbeat=null}
  if(room){try{await room.leave()}catch(error){console.warn("[Random Rush P2P] room cleanup failed",error)}}
  room=null;roomAction=null;localPeerId=null;hostPeerId=null;if(joinTimer){clearTimeout(joinTimer);joinTimer=null}
  for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();
@@ -562,7 +532,7 @@ async function joinGame(){
   if(mode==="network"&&!hostPeerId){
    $("net").textContent="No host response · check the room code and try again";
    if(room){try{await room.leave()}catch{}}
-   room=null;roomAction=null;localPeerId=null;
+   room=null;roomAction=null;localPeerId=null;mode="menu";
   }
  },45000);
 }
