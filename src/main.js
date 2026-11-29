@@ -430,93 +430,10 @@ function addChatMessage(msg){if(!msg||typeof msg.text!=="string")return;const ro
 function sendChat(){const textValue=$("chatInput").value.trim().slice(0,180);if(!textValue||!["host","network"].includes(mode))return;const packet={type:"chat",name:car?.userData.name||"Racer",text:textValue};$("chatInput").value="";addChatMessage(packet);if(mode==="host")broadcast(packet);else send(hostConn,packet)}
 function leaveSession(){if(peer){try{peer.destroy()}catch{}}peer=null;hostConn=null;links=[];for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car){scene.remove(car);car=null}if(trackGroup){scene.remove(trackGroup);trackGroup=null}if(lobbyWorld){scene.remove(lobbyWorld);lobbyWorld=null}mode="menu";roomPhase="lobby";multiplayerFinished=false;$("menu").hidden=false;$("result").hidden=true;$("lobbyPanel").hidden=true;$("raceBoard").hidden=true;$("leaveSession").hidden=true;$("chatPanel").hidden=true;$("share").hidden=true;$("roomCode").hidden=true;$("net").textContent="Offline";$("speed").textContent="0";$("chatMessages").innerHTML=""}
 function awardMultiplayerPrizes(rows){if(mode!=="host"||multiplayerPrizesPaid)return;multiplayerPrizesPaid=true;const prizes=[150,100,50];rows.slice(0,3).forEach((r,i)=>{const amount=prizes[i];if(r.id==="host"){garage.coins+=amount}else{const conn=links.find(c=>c.peer===r.id);if(conn?.open)conn.send({type:"prize",amount,place:i+1})}});saveGarage();renderGarage();$("lobbyStatus").textContent="Rewards paid · 1st +150 · 2nd +100 · 3rd +50 coins"}
-// Match P2A's working WebRTC ICE setup. PeerJS's older bundled client
-// only uses STUN by default; TURN relay candidates are needed on networks
-// where direct browser-to-browser ICE negotiation cannot complete.
-function installWebRTCDiagnostics(){
- if(window.__rrWebRTCDiagnostics||typeof window.RTCPeerConnection!=="function")return;
- window.__rrWebRTCDiagnostics=true;
- const Native=window.RTCPeerConnection;
- window.RTCPeerConnection=new Proxy(Native,{
-  construct(target,args){
-   const pc=Reflect.construct(target,args);
-   const log=(event,extra={})=>{
-    const info={event,iceConnectionState:pc.iceConnectionState,iceGatheringState:pc.iceGatheringState,connectionState:pc.connectionState,...extra};
-    console.info("[Random Rush WebRTC]",info);
-    if(event==="iceconnectionstatechange"||event==="connectionstatechange"){
-     const status=$("net");
-     if(status&&["failed","disconnected","closed"].includes(pc.iceConnectionState)){
-      status.textContent="WebRTC "+pc.iceConnectionState+" · check F12 console";
-     }
-    }
-   };
-   pc.addEventListener("iceconnectionstatechange",()=>log("iceconnectionstatechange"));
-   pc.addEventListener("icegatheringstatechange",()=>log("icegatheringstatechange"));
-   pc.addEventListener("connectionstatechange",()=>log("connectionstatechange"));
-   pc.addEventListener("icecandidate",event=>{
-    if(event.candidate){
-     const candidate=event.candidate;
-     log("icecandidate",{candidateType:candidate.type,protocol:candidate.protocol,address:candidate.address||"(hidden)",url:candidate.url||""});
-    }else log("icecandidate-complete");
-   });
-   pc.addEventListener("icecandidateerror",event=>{
-    log("icecandidateerror",{url:event.url||"",errorCode:event.errorCode,errorText:event.errorText||"",hostCandidate:event.hostCandidate||"",port:event.port||0});
-   });
-   const reportStats=async()=>{
-    try{
-     const stats=await pc.getStats();
-     const rows=[];
-     stats.forEach(item=>{
-      if(item.type==="candidate-pair"&&(item.state==="succeeded"||item.nominated)){
-       const local=stats.get(item.localCandidateId),remote=stats.get(item.remoteCandidateId);
-       rows.push({state:item.state,nominated:item.nominated,currentRoundTripTime:item.currentRoundTripTime,localType:local?.candidateType,localProtocol:local?.protocol,localUrl:local?.url,remoteType:remote?.candidateType,remoteProtocol:remote?.protocol});
-      }
-     });
-     console.info("[Random Rush WebRTC] candidate-pair stats",rows.length?rows:"No successful candidate pair");
-    }catch(error){console.warn("[Random Rush WebRTC] getStats failed",error)}
-   };
-   pc.addEventListener("iceconnectionstatechange",()=>{
-    if(pc.iceConnectionState==="failed")reportStats();
-   });
-   return pc;
-  }
- });
- console.info("[Random Rush WebRTC] diagnostics installed");
-}
+// Keep PeerJS networking on its basic defaults. PeerJS/WebRTC still
+// negotiates ICE internally, but this game does not override its ICE servers.
 function createPeer(...args){
  if(window.peerJsLoadFailed||typeof window.Peer!=="function"){$("net").textContent="PeerJS failed to load. Refresh and try again.";throw new Error("PeerJS is unavailable.")}
- const defaultIceServers=[
-  {urls:"stun:stun.l.google.com:19302"},
-  {urls:"stun:stun.cloudflare.com:3478"},
-  {urls:[
-   "turn:eu-0.turn.peerjs.com:3478?transport=udp",
-   "turn:us-0.turn.peerjs.com:3478?transport=udp",
-   "turn:eu-0.turn.peerjs.com:3478?transport=tcp",
-   "turn:us-0.turn.peerjs.com:3478?transport=tcp"
-  ],username:"peerjs",credential:"peerjsp"}
- ];
- const last=args[args.length-1];
- const suppliedOptions=last&&typeof last==="object"&&!Array.isArray(last)?last:{};
- const suppliedConfig=suppliedOptions.config||{};
- const suppliedIceServers=Array.isArray(suppliedConfig.iceServers)?suppliedConfig.iceServers:[];
- const options={
-  ...suppliedOptions,
-  debug:suppliedOptions.debug??3,
-  config:{
-   ...suppliedConfig,
-   iceServers:[...defaultIceServers,...suppliedIceServers],
-   sdpSemantics:suppliedConfig.sdpSemantics||"unified-plan",
-   iceCandidatePoolSize:suppliedConfig.iceCandidatePoolSize||10
-  }
- };
- if(last===suppliedOptions&&args.length)args[args.length-1]=options;
- else args.push(options);
- console.info("[Random Rush P2P] ICE configuration enabled",{
-  stunServers:defaultIceServers.slice(0,2).map(server=>server.urls),
-  turnServers:defaultIceServers[2].urls,
-  candidatePoolSize:options.config.iceCandidatePoolSize
- });
- installWebRTCDiagnostics();
  peer=new window.Peer(...args);
  peer.on("open",()=>{$("net").textContent=mode==="host"?"Hosting · room ready":"Signaling connected · finding host"});
  peer.on("connection",accept);
