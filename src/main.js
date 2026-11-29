@@ -9,7 +9,7 @@ scene.add(new THREE.HemisphereLight(0xe4f7ff,0x4e6848,2));const sun=new THREE.Di
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.MeshStandardMaterial({color:0x64a96b}));floor.rotation.x=-Math.PI/2;floor.position.y=-1;floor.receiveShadow=true;scene.add(floor);
 const keys={};window.addEventListener("keydown",e=>{keys[e.code]=true;keys[e.key]=true;if(e.code==="Digit1"||e.code==="Numpad1"||e.key==="1"||e.which===49)keys.Rocket1=true;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","Digit1","Numpad1"].includes(e.code)||e.key==="1"||e.which===49)e.preventDefault();if(e.code==="KeyR"&&mode==="solo")startSolo()});window.addEventListener("keyup",e=>{keys[e.code]=false;keys[e.key]=false;if(e.code==="Digit1"||e.code==="Numpad1"||e.key==="1"||e.which===49)keys.Rocket1=false});window.addEventListener("blur",()=>{keys.Rocket1=false});
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-let points=[],trackGroup=null,car=null,remotes=new Map(),room=null,roomAction=null,localPeerId=null,hostPeerId=null,joinTimer=null,mode="menu",seed=0,lap=0,lastIndex=0,raceClock=0,done=false,netClock=0,remoteId=0,multiplayerFinished=false,multiplayerFinal=[],roomPhase="lobby",spectatorIndex=0,multiplayerPrizesPaid=false;
+let points=[],trackGroup=null,car=null,remotes=new Map(),room=null,roomAction=null,localPeerId=null,hostPeerId=null,joinTimer=null,turnConfigured=false,mode="menu",seed=0,lap=0,lastIndex=0,raceClock=0,done=false,netClock=0,remoteId=0,multiplayerFinished=false,multiplayerFinal=[],roomPhase="lobby",spectatorIndex=0,multiplayerPrizesPaid=false;
 const N=900,W=30;
 let hazards=[],speedPads=[],mudPatches=[],fenceSegments=[];
 let smokeParticles=[],smokeClock=0;
@@ -390,7 +390,19 @@ function removeRemote(id){
  if(r){scene.remove(r.mesh);remotes.delete(id)}
 }
 async function openRoom(code){
- room=joinRoom({appId:"com.randomrush.p2p-race-cars",identity:"none",maxUsers:8},code);
+ let turnConfig=[];
+ turnConfigured=false;
+ try{
+  const response=await fetch("https://random-rush-turn.vercel.app/api/turn",{cache:"no-store"});
+  if(!response.ok)throw new Error("TURN API HTTP "+response.status);
+  const data=await response.json();
+  if(!Array.isArray(data.turnConfig)||!data.turnConfig.length)throw new Error("No TURN servers returned");
+  turnConfig=data.turnConfig;turnConfigured=true;
+  console.info("[Random Rush P2P] Temporary TURN credentials loaded");
+ }catch(error){
+  console.warn("[Random Rush P2P] TURN unavailable; trying direct ICE",error);
+ }
+ room=joinRoom({appId:"com.randomrush.p2p-race-cars",identity:"none",maxUsers:8,turnConfig},code);
  roomAction=room.makeAction("rr-game");
  roomAction.onMessage((message,{peerId})=>receive(message,peerId));
  room.onPeerJoin(({peerId})=>{
@@ -413,7 +425,7 @@ async function openRoom(code){
  room.onError(error=>{
   console.error("[Random Rush P2P] Trystero error",error);
   if(error.code==="relay-failed")$("net").textContent="Room discovery relay unavailable · retry";
-  else if(error.code==="peer-connect-failed")$("net").textContent="Peer found, but WebRTC could not connect · network may require TURN";
+  else if(error.code==="peer-connect-failed")$("net").textContent=turnConfigured?"Peer found · TURN path also failed":"Peer found · TURN unavailable, direct connection failed";
   else if(error.code==="room-full")$("net").textContent="Room is full";
   else $("net").textContent="P2P error · "+(error.code||"unknown");
  });
