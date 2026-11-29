@@ -1,0 +1,9 @@
+{
+  "name": "random-rush-signaling",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WebSocket signaling and relay fallback for Random Rush multiplayer",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "ws": "^8.18.0" },
+  "engines": { "node": ">=20" }
+}
