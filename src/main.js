@@ -368,6 +368,16 @@ function ensureLobby(){if(lobbyWorld)scene.remove(lobbyWorld);const p=lobbyPosit
 let lobbyWorld=null;
 function resetAbilities(c){const u=c.userData;u.glideEnergy=100;u.rocketFuel=37+upgradeStat("rocket");u.rocketVelocity=0;u.rocketFlying=false;u.falling=false;u.dashMaxCharges=1+upgradeStat("dash");u.dashCharges=u.dashMaxCharges;u.dashCooldown=0;u.obstacleCooldown=0;u.padCooldown=0}
 let sandboxWorld=null;
+let sandboxTuning=null;
+const SANDBOX_DEFAULTS=()=>({speed:carProfile().topSpeed+upgradeStat("engine"),accel:carProfile().acceleration+upgradeStat("accel"),handling:carProfile().handling+upgradeStat("handling"),dash:1+upgradeStat("dash"),fuel:37+upgradeStat("rocket"),glide:100});
+function setSandboxTuning(values=SANDBOX_DEFAULTS()){
+ sandboxTuning={...values};
+ const fields=[["speed","sbSpeed","sbSpeedOut"],["accel","sbAccel","sbAccelOut"],["handling","sbHandling","sbHandlingOut"],["dash","sbDash","sbDashOut"],["fuel","sbFuel","sbFuelOut"],["glide","sbGlide","sbGlideOut"]];
+ for(const [key,inputId,outId] of fields){const input=$(inputId),out=$(outId);if(input)input.value=sandboxTuning[key];if(out)out.textContent=String(sandboxTuning[key]);}
+ if(car){const u=car.userData;u.dashMaxCharges=sandboxTuning.dash;u.dashCharges=Math.min(u.dashCharges??sandboxTuning.dash,sandboxTuning.dash);u.rocketFuel=Math.min(u.rocketFuel??sandboxTuning.fuel,sandboxTuning.fuel);u.glideEnergy=Math.min(u.glideEnergy??sandboxTuning.glide,sandboxTuning.glide);updateAbilityBars(u);}
+}
+function readSandboxTuning(){if(!sandboxTuning)return;const fields=[["speed","sbSpeed"],["accel","sbAccel"],["handling","sbHandling"],["dash","sbDash"],["fuel","sbFuel"],["glide","sbGlide"]];for(const [key,id] of fields)sandboxTuning[key]=Number($(id).value);setSandboxTuning(sandboxTuning);}
+
 function setup(seedValue,network=false){
  floor.visible=true;
  if(sandboxWorld){scene.remove(sandboxWorld);sandboxWorld.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});sandboxWorld=null;}peerToTab.clear();seenChats.clear();multiplayerFinished=false;multiplayerFinal=[];multiplayerPrizesPaid=false;roomPhase=network?"lobby":"racing";$("raceBoard").hidden=true;$("finalStandings").hidden=true;$("lobbyPanel").hidden=!network;$("lobbyFinal").hidden=true;makeTrack(seedValue);for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();if(car)scene.remove(car);$("roomCode").hidden=true;const playerTier=garage.selectedTier,playerColors=[0xffbd32,0x45a5ff,0xf16b73,0x80d88b,0xffc14d,0xb28cff,0x36d6c3,0xff4fa3,0x50b6ff,0xff8c42,0x9cff50,0xb68cff];const playerColor=playerColors[(playerTier-1)%playerColors.length];car=makeCar($("name").value.trim()||"Racer",playerColor,playerTier-1);place(car,-2);resetAbilities(car);lap=0;lastIndex=0;raceClock=0;done=false;mode=network?"network":"solo";$("menu").hidden=true;$("result").hidden=true;$("lobbyPanel").hidden=!network;$("chatPanel").hidden=!network;$("leaveSession").hidden=false;$("lap").textContent="LONG TRACK";$("net").textContent=network?(mode==="host"?"Hosting":"P2P connected"):"Solo race"}
@@ -376,7 +386,7 @@ function resetSandbox(){
  if(!car)return;
  car.position.set(0,0,0);car.rotation.set(0,0,0);
  const u=car.userData;u.heading=0;u.speed=0;u.falling=false;u.rocketFlying=false;u.rocketVelocity=0;u.dashWasDown=false;u.dashSmokeTimer=0;
- resetAbilities(car);$("speed").textContent="0";$("lap").textContent="INFINITE TEST AREA";$("result").hidden=true;
+ resetAbilities(car);if(sandboxTuning){car.userData.rocketFuel=sandboxTuning.fuel;car.userData.glideEnergy=sandboxTuning.glide;car.userData.dashMaxCharges=sandboxTuning.dash;car.userData.dashCharges=sandboxTuning.dash;} $("speed").textContent="0";$("lap").textContent="INFINITE TEST AREA";$("result").hidden=true;
 }
 function startSandbox(){
  if(room)leaveSession();
@@ -390,29 +400,29 @@ function startSandbox(){
  ground.rotation.x=-Math.PI/2;ground.position.y=-1;ground.receiveShadow=true;sandboxWorld.add(ground);
  const grid=new THREE.GridHelper(100000,1000,0x9acb91,0x789d70);grid.position.y=-.94;sandboxWorld.add(grid);scene.add(sandboxWorld);
  mode="sandbox";roomPhase="sandbox";car=makeCar($("name").value.trim()||"Racer",0xffbd32,garage.selectedTier-1);
- resetSandbox();$("menu").hidden=true;$("result").hidden=true;$("lobbyPanel").hidden=true;$("chatPanel").hidden=true;$("leaveSession").hidden=false;$("raceBoard").hidden=true;$("roomCode").hidden=true;$("net").textContent="Sandbox · Offline";
+ setSandboxTuning();resetSandbox();$("sandboxPanel").hidden=false;$("menu").hidden=true;$("result").hidden=true;$("lobbyPanel").hidden=true;$("chatPanel").hidden=true;$("leaveSession").hidden=false;$("raceBoard").hidden=true;$("roomCode").hidden=true;$("net").textContent="Sandbox · Offline";
 }
 function driveSandbox(dt){
  if(!car)return;
  const u=car.userData,forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight,steer=(left?1:0)-(right?1:0);
- u.dashMaxCharges=1+upgradeStat("dash");u.dashCharges=THREE.MathUtils.clamp(u.dashCharges??u.dashMaxCharges,0,u.dashMaxCharges);
+ u.dashMaxCharges=sandboxTuning?.dash??(1+upgradeStat("dash"));u.dashCharges=THREE.MathUtils.clamp(u.dashCharges??u.dashMaxCharges,0,u.dashMaxCharges);
  if(u.dashCharges<u.dashMaxCharges){u.dashCooldown=Math.max(0,(u.dashCooldown||0)-dt);if(u.dashCooldown<=0){u.dashCharges++;if(u.dashCharges<u.dashMaxCharges)u.dashCooldown=2.4}}
- if(keys.KeyQ&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed=Math.min(carProfile().topSpeed+upgradeStat("engine")+10,u.speed+34);u.dashCooldown=2.4;u.dashSmokeTimer=.6}
+ if(keys.KeyQ&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed=Math.min((sandboxTuning?.speed??(carProfile().topSpeed+upgradeStat("engine")))+10,u.speed+34);u.dashCooldown=2.4;u.dashSmokeTimer=.6}
  u.dashWasDown=!!keys.KeyQ;
  const rocketDown=!!(keys.Rocket1||keys.Digit1||keys.Numpad1||keys["1"]||keys.Space);
  if(rocketDown&&u.rocketFuel>0&&!u.rocketFlying){u.rocketFlying=true;u.falling=true;u.rocketVelocity=Math.max(10,u.rocketVelocity||0)}
- u.heading+=steer*(carProfile().handling+upgradeStat("handling"))*THREE.MathUtils.clamp(Math.abs(u.speed)/18,.12,1)*dt*Math.sign(u.speed||1);
- u.speed+=((forward?carProfile().acceleration+upgradeStat("accel"):back?-48:-Math.sign(u.speed)*Math.min(8,Math.abs(u.speed)*.65))*dt);
- u.speed=THREE.MathUtils.clamp(u.speed,-12,carProfile().topSpeed+upgradeStat("engine")+8);
+ u.heading+=steer*(sandboxTuning?.handling??(carProfile().handling+upgradeStat("handling")))*THREE.MathUtils.clamp(Math.abs(u.speed)/18,.12,1)*dt*Math.sign(u.speed||1);
+ u.speed+=((forward?(sandboxTuning?.accel??(carProfile().acceleration+upgradeStat("accel"))):back?-48:-Math.sign(u.speed)*Math.min(8,Math.abs(u.speed)*.65))*dt);
+ u.speed=THREE.MathUtils.clamp(u.speed,-12,(sandboxTuning?.speed??(carProfile().topSpeed+upgradeStat("engine")))+8);
  car.position.x+=Math.sin(u.heading)*u.speed*dt;car.position.z+=Math.cos(u.heading)*u.speed*dt;car.rotation.y=u.heading;
  if(u.falling||u.rocketFlying){
-  const gliding=!!keys.KeyE&&u.glideEnergy>0;if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-24*dt);else u.glideEnergy=Math.min(100,(u.glideEnergy??100)+10*dt);
-  const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<80;
+  const gliding=!!keys.KeyE&&u.glideEnergy>0;if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-24*dt);else u.glideEnergy=Math.min(sandboxTuning?.glide??100,(u.glideEnergy??100)+10*dt);
+  const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<Math.max(80,(sandboxTuning?.fuel??37)*1.5);
   if(u.rocketFlame)u.rocketFlame.visible=thrust;
   if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-34*dt);u.rocketVelocity=Math.min(30,(u.rocketVelocity||0)+42*dt)}
   else {u.rocketVelocity=(u.rocketVelocity||0)-(gliding?1.8:24)*dt;if(gliding)u.rocketVelocity=Math.max(-5.5,u.rocketVelocity)}
   car.position.y+=u.rocketVelocity*dt;
-  if(car.position.y<=0){car.position.y=0;u.rocketVelocity=0;u.falling=false;u.rocketFlying=false;u.rocketFuel=37+upgradeStat("rocket");if(u.rocketFlame)u.rocketFlame.visible=false}
+  if(car.position.y<=0){car.position.y=0;u.rocketVelocity=0;u.falling=false;u.rocketFlying=false;u.rocketFuel=sandboxTuning?.fuel??(37+upgradeStat("rocket"));if(u.rocketFlame)u.rocketFlame.visible=false}
  }else car.position.y=0;
  if(u.dashSmokeTimer>0){u.dashSmokeTimer-=dt;smokeClock+=dt;if(smokeClock>.035){spawnDashSmoke();smokeClock=0}}
  $("speed").textContent=Math.round(Math.abs(u.speed)*3.6);updateAbilityBars(u);
@@ -711,7 +721,7 @@ async function leaveSession(){
  if(room){try{await room.leave()}catch(error){console.warn("[Random Rush P2P] room cleanup failed",error)}}
  room=null;roomAction=null;peerToTab.clear();seenChats.clear();localPeerId=null;hostPeerId=null;if(joinTimer){clearTimeout(joinTimer);joinTimer=null}
  for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();
- if(car){scene.remove(car);car=null}if(trackGroup){scene.remove(trackGroup);trackGroup=null}if(lobbyWorld){scene.remove(lobbyWorld);lobbyWorld=null}if(sandboxWorld){scene.remove(sandboxWorld);sandboxWorld=null}floor.visible=true
+ if(car){scene.remove(car);car=null}if(trackGroup){scene.remove(trackGroup);trackGroup=null}if(lobbyWorld){scene.remove(lobbyWorld);lobbyWorld=null}if(sandboxWorld){scene.remove(sandboxWorld);sandboxWorld=null}sandboxTuning=null;$("sandboxPanel").hidden=true;floor.visible=true
  mode="menu";roomPhase="lobby";multiplayerFinished=false;$("menu").hidden=false;$("result").hidden=true;$("lobbyPanel").hidden=true;$("raceBoard").hidden=true;$("leaveSession").hidden=true;$("chatPanel").hidden=true;$("share").hidden=true;$("roomCode").hidden=true;$("net").textContent="Offline";$("speed").textContent="0";$("chatMessages").innerHTML="";
 }
 function awardMultiplayerPrizes(rows){
@@ -750,7 +760,9 @@ async function joinGame(){
  },45000);
 }
 function setMenuTab(tab){
- document.querySelectorAll("[data-menu-tab]").forEach(button=>button.classList.toggle("active",button.dataset.menuTab===tab));
+ ["sbSpeed","sbAccel","sbHandling","sbDash","sbFuel","sbGlide"].forEach(id=>$(id).addEventListener("input",readSandboxTuning));
+$("sandboxResetStats").onclick=()=>setSandboxTuning(SANDBOX_DEFAULTS());
+document.querySelectorAll("[data-menu-tab]").forEach(button=>button.classList.toggle("active",button.dataset.menuTab===tab));
  document.querySelectorAll(".menu-tab-content").forEach(panel=>{const active=panel.id==="menuTab"+tab[0].toUpperCase()+tab.slice(1);panel.hidden=!active;panel.classList.toggle("active",active)});
 }
 renderLeaderboard();renderGarage();
