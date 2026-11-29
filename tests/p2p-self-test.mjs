@@ -16,10 +16,11 @@ const diagnostics=[];
 try{
  await new Promise(resolve=>server.listen(4173,"127.0.0.1",resolve));
  browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
- const hostContext=await browser.newContext();
- const joinContext=await browser.newContext();
- const host=await hostContext.newPage();
- const join=await joinContext.newPage();
+ // Both tabs deliberately share one browser profile/device. identity:"none"
+ // in the game gives each tab a distinct Trystero user identity.
+ const sameDeviceContext=await browser.newContext();
+ const host=await sameDeviceContext.newPage();
+ const join=await sameDeviceContext.newPage();
  for(const [label,page] of [["host",host],["join",join]]){
   page.on("pageerror",e=>diagnostics.push(label+" pageerror: "+e.message));
   page.on("console",m=>{if(m.type()==="error")diagnostics.push(label+" console: "+m.text())});
@@ -36,7 +37,7 @@ try{
  await join.locator("#join").click();
  await join.waitForFunction(()=>document.querySelector("#net").textContent.includes("Connected · syncing race"),null,{timeout:90000});
  await host.waitForFunction(()=>document.querySelector("#net").textContent.includes("Player connected"),null,{timeout:30000});
- console.log("PASS: two independent browser contexts joined the same Trystero room.");
+ console.log("PASS: two tabs in the same browser profile joined the same Trystero room.");
  await host.locator("#hostStart").click();
  await join.waitForFunction(()=>document.querySelector("#net").textContent.includes("Race in progress"),null,{timeout:30000});
  console.log("PASS: host race-start message reached the joining browser.");
