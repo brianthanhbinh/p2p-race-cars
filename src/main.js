@@ -9,7 +9,7 @@ scene.add(new THREE.HemisphereLight(0xe4f7ff,0x4e6848,2));const sun=new THREE.Di
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.MeshStandardMaterial({color:0x64a96b}));floor.rotation.x=-Math.PI/2;floor.position.y=-1;floor.receiveShadow=true;scene.add(floor);
 const keys={};window.addEventListener("keydown",e=>{keys[e.code]=true;keys[e.key]=true;if(e.code==="Digit1"||e.code==="Numpad1"||e.key==="1"||e.which===49)keys.Rocket1=true;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","Digit1","Numpad1"].includes(e.code)||e.key==="1"||e.which===49)e.preventDefault();if(e.code==="KeyR"&&mode==="solo")startSolo()});window.addEventListener("keyup",e=>{keys[e.code]=false;keys[e.key]=false;if(e.code==="Digit1"||e.code==="Numpad1"||e.key==="1"||e.which===49)keys.Rocket1=false});window.addEventListener("blur",()=>{keys.Rocket1=false});
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-let points=[],trackGroup=null,car=null,remotes=new Map(),room=null,roomAction=null,localPeerId=null,hostPeerId=null,joinTimer=null,mode="menu",seed=0,lap=0,lastIndex=0,raceClock=0,done=false,netClock=0,remoteId=0,multiplayerFinished=false,multiplayerFinal=[],roomPhase="lobby",spectatorIndex=0,multiplayerPrizesPaid=false;
+let points=[],trackGroup=null,car=null,remotes=new Map(),room=null,roomAction=null,localPeerId=null,hostPeerId=null,joinTimer=null,localChannel=null,localHeartbeat=null,localTabId="tab-"+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)),mode="menu",seed=0,lap=0,lastIndex=0,raceClock=0,done=false,netClock=0,remoteId=0,multiplayerFinished=false,multiplayerFinal=[],roomPhase="lobby",spectatorIndex=0,multiplayerPrizesPaid=false;
 const N=900,W=30;
 let hazards=[],speedPads=[],mudPatches=[],fenceSegments=[];
 let smokeParticles=[],smokeClock=0;
@@ -365,16 +365,41 @@ function drive(dt){
 function aiDrive(dt){for(const {mesh:c,ai} of remotes.values()){if(!ai)continue;const n=nearest(c.position),target=points[Math.min(N-1,n.index+8)],u=c.userData,desired=Math.atan2(target.x-c.position.x,target.z-c.position.z),diff=Math.atan2(Math.sin(desired-u.heading),Math.cos(desired-u.heading));u.heading+=THREE.MathUtils.clamp(diff,-2*dt,2*dt);u.speed=THREE.MathUtils.lerp(u.speed,25,dt*.8);c.position.x+=Math.sin(u.heading)*u.speed*dt;c.position.z+=Math.cos(u.heading)*u.speed*dt;c.position.y=n.point.y-.06;c.rotation.y=u.heading}}
 function follow(dt){if(!car)return;let target=car;if(mode!=="solo"&&(roomPhase!=="racing"||car.userData.raceFinished)){const targets=Array.from(remotes.values()).filter(r=>!r.ai&&!r.finished&&!r.waiting).map(r=>r.mesh);if(targets.length)target=targets[spectatorIndex%targets.length]}const h=target.userData.heading??target.rotation.y,offset=new THREE.Vector3(-Math.sin(h)*13,8,-Math.cos(h)*13),goal=target.position.clone().add(offset);camera.position.lerp(goal,1-Math.pow(.001,dt));camera.lookAt(target.position.clone().add(new THREE.Vector3(Math.sin(h)*5,1.5,Math.cos(h)*5)))}
 function myState(){return {id:mode==="host"?"host":(localPeerId||"player"),name:car?.userData.name||"Racer",x:car?.position.x||0,y:car?.position.y||0,z:car?.position.z||0,h:car?.rotation.y||0,finished:!!car?.userData.raceFinished,finishTime:car?.userData.finishTime||0,waiting:false}}
+function openLocalTabLink(code){
+ if(typeof BroadcastChannel==="undefined")return;
+ if(localChannel){localChannel.close();localChannel=null}
+ if(localHeartbeat){clearInterval(localHeartbeat);localHeartbeat=null}
+ localChannel=new BroadcastChannel("random-rush-local-"+code);
+ localChannel.onmessage=({data})=>{
+  if(!data||data.from===localTabId)return;
+  if(data.kind==="announce"&&mode==="network"&&data.role==="host"){
+   hostPeerId=data.from;
+   localChannel.postMessage({kind:"data",from:localTabId,target:data.from,message:{type:"hello",name:car?.userData.name||"Racer"}});
+   $("net").textContent="Connecting through same-device tab link…";
+   if(joinTimer){clearTimeout(joinTimer);joinTimer=null}
+   return;
+  }
+  if(data.kind==="data"&&(!data.target||data.target===localTabId)){receive(data.message,data.from);return}
+  if(data.kind==="bye"){
+   if(mode==="host"){removeRemote(data.from);broadcast({type:"leave",id:data.from})}
+   else if(data.from===hostPeerId){hostPeerId=null;$("net").textContent="Host tab disconnected"}
+  }
+ };
+ if(mode==="host"){
+  const announce=()=>localChannel?.postMessage({kind:"announce",role:"host",from:localTabId});
+  announce();localHeartbeat=setInterval(announce,900);
+ }
+}
 function sendAction(message,target=null){
- if(!roomAction)return;
  const options=target?{target}:undefined;
- roomAction.send(message,options).catch(error=>console.warn("[Random Rush P2P] send failed",error));
+ if(roomAction)roomAction.send(message,options).catch(error=>console.warn("[Random Rush P2P] send failed",error));
+ if(localChannel)localChannel.postMessage({kind:"data",from:localTabId,target,message});
 }
 function snapshot(){return {type:"snapshot",host:true,seed,phase:roomPhase,players:[myState(),...Array.from(remotes.entries()).filter(([,r])=>!r.ai).map(([id,r])=>({id,name:r.mesh.userData.name,x:r.mesh.position.x,y:r.mesh.position.y,z:r.mesh.position.z,h:r.mesh.rotation.y,finished:!!r.finished,finishTime:r.finishTime||0,waiting:!!r.waiting}))]}}
 function applyStates(list){
  if(!Array.isArray(list))return;
  for(const p of list){
-  if(!p||typeof p.id!=="string"||![p.x,p.y,p.z,p.h].every(Number.isFinite)||p.id===localPeerId)continue;
+  if(!p||typeof p.id!=="string"||![p.x,p.y,p.z,p.h].every(Number.isFinite)||p.id===localPeerId||p.id===localTabId)continue;
   let r=remotes.get(p.id);
   if(!r){const mesh=makeCar(p.name||"Racer",0x42a5ff);r={mesh,ai:false,finished:false,finishTime:0,waiting:false};remotes.set(p.id,r)}
   r.mesh.userData.name=String(p.name||"Racer").slice(0,14);r.mesh.position.set(p.x,p.y,p.z);r.mesh.rotation.y=p.h;r.finished=!!p.finished;r.finishTime=Number(p.finishTime)||0;r.waiting=!!p.waiting;
@@ -419,6 +444,7 @@ async function openRoom(code){
  });
  const self=await room.getSelf();
  localPeerId=self.peerId;
+ openLocalTabLink(code);
  return self;
 }
 function receive(message,from){
@@ -494,6 +520,8 @@ function sendChat(){
  if(mode==="host")broadcast(packet);else if(hostPeerId)sendAction(packet,hostPeerId);
 }
 async function leaveSession(){
+ if(localChannel){try{localChannel.postMessage({kind:"bye",from:localTabId})}catch{}localChannel.close();localChannel=null}
+ if(localHeartbeat){clearInterval(localHeartbeat);localHeartbeat=null}
  if(room){try{await room.leave()}catch(error){console.warn("[Random Rush P2P] room cleanup failed",error)}}
  room=null;roomAction=null;localPeerId=null;hostPeerId=null;if(joinTimer){clearTimeout(joinTimer);joinTimer=null}
  for(const r of remotes.values())scene.remove(r.mesh);remotes.clear();
