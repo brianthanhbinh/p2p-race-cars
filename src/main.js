@@ -503,7 +503,7 @@ async function leaveSession(){
 function awardMultiplayerPrizes(rows){
  if(mode!=="host"||multiplayerPrizesPaid)return;
  multiplayerPrizesPaid=true;const prizes=[150,100,50];
- rows.slice(0,3).forEach((r,i)=>{const amount=prizes[i];if(r.id==="host")garage.coins+=amount;else sendAction({type:"prize",amount,place:i+1,target:r.id},r.id)});
+ rows.slice(0,3).forEach((r,i)=>{const amount=prizes[i];if(r.id==="host")garage.coins+=amount;else sendAction({type:"prize",host:true,amount,place:i+1,target:r.id},r.id)});
  saveGarage();renderGarage();$("lobbyStatus").textContent="Rewards paid · 1st +150 · 2nd +100 · 3rd +50 coins";
 }
 function makeRoomCode(){const consonants="BCDFGHJKLMNPRSTVWZ",vowels="AEUY";let code="";for(let i=0;i<3;i++){code+=consonants[Math.floor(Math.random()*consonants.length)];code+=vowels[Math.floor(Math.random()*vowels.length)];}return code;}
