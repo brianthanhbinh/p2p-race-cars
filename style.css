@@ -48,3 +48,12 @@
 .car-preview-3d{display:block;width:100%;height:112px;object-fit:contain;margin:0 auto 7px;border-radius:7px;background:#142438;filter:drop-shadow(0 5px 5px #0006)}@media(max-width:620px){.car-preview-3d{height:100px}}
 
 .sandbox-button{background:#20b9a8;color:#062a2b}.buttons button{min-width:0}@media(max-width:520px){.buttons{flex-wrap:wrap}.buttons button{flex:1 1 30%}}
+
+#sandboxPanel{position:fixed;right:16px;top:112px;z-index:12;width:min(275px,calc(100vw - 24px));max-height:calc(100vh - 130px);overflow:auto;padding:13px 15px;border:1px solid #ffffff55;border-radius:13px;background:#10283ceF;color:#fff;box-shadow:0 8px 28px #081a2b66;backdrop-filter:blur(8px)}
+#sandboxPanel[hidden]{display:none}#sandboxPanel .sandbox-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:#ffdc63;font-size:12px;letter-spacing:1px}
+#sandboxPanel .sandbox-head button{padding:6px 9px;font-size:10px;background:#23617a}
+#sandboxPanel label{margin:8px 0 5px;font-size:11px;color:#d6e5ef}
+#sandboxPanel label output{float:right;color:#ffdc63;font-variant-numeric:tabular-nums}
+#sandboxPanel input[type=range]{display:block;width:100%;height:18px;padding:0;margin:4px 0 0;accent-color:#39d5c3;background:transparent}
+#sandboxPanel small{display:block;margin-top:8px;color:#91a8bb;font-size:9px}
+@media(max-width:600px){#sandboxPanel{top:auto;bottom:12px;right:10px;width:205px;max-height:45vh;padding:9px 11px}#sandboxPanel label{margin:5px 0;font-size:10px}}
