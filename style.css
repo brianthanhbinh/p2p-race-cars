@@ -59,3 +59,5 @@
 #sandboxPanel input[type=number]::-webkit-inner-spin-button{opacity:1}
 #sandboxPanel small{display:block;margin-top:8px;color:#91a8bb;font-size:9px}
 @media(max-width:600px){#sandboxPanel{top:auto;bottom:12px;right:10px;width:205px;max-height:45vh;padding:9px 11px}#sandboxPanel label{margin:6px 0;font-size:10px}#sandboxPanel input[type=number]{width:88px;padding:6px}}
+
+#speedControl{position:fixed;left:22px;top:242px;z-index:11;width:190px;padding:10px 12px;border:1px solid #ffffff55;border-radius:10px;background:#10283cdd;color:#fff;box-shadow:0 4px 16px #10283c55;pointer-events:auto}#speedControl label{display:flex;justify-content:space-between;align-items:center;margin:0 0 5px;color:#fff;font-size:10px;letter-spacing:1px}#speedControl label span{color:#ffdc63;font-variant-numeric:tabular-nums}#speedControl input{display:block;width:100%;margin:0;accent-color:#ffcf38;padding:0;background:transparent}@media(max-width:500px){#speedControl{left:13px;top:225px;width:150px;padding:8px 9px}}
