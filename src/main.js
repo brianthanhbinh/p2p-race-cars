@@ -339,12 +339,22 @@ function makeTrack(s){
   for(const x of [-.78,.78]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.1,.35,1.15),paint);rail.position.set(x,1.35,-1.35);g.add(rail)}
  }
  for(const x of [-s.wheelX,s.wheelX])for(const z of [-s.wheelZ,s.wheelZ]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.28,12),rubber);w.rotation.z=Math.PI/2;w.position.set(x,.48,z);g.add(w)}
+ const parachute=new THREE.Group();parachute.visible=false;
+ const canopyMat=new THREE.MeshStandardMaterial({color:0xffc83d,roughness:.72,side:THREE.DoubleSide});
+ const canopy=new THREE.Mesh(new THREE.SphereGeometry(2.25,20,10,0,Math.PI*2,0,Math.PI/2),canopyMat);
+ canopy.position.set(0,5.35,-.15);canopy.scale.set(1.12,.82,.88);canopy.castShadow=true;parachute.add(canopy);
+ const cordMat=new THREE.LineBasicMaterial({color:0xe9edf2});
+ for(const x of [-1.35,1.35])for(const z of [-.9,.9]){
+  const cord=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,4.85,z-.15),new THREE.Vector3(x*.48,1.75,-.25)]),cordMat);
+  parachute.add(cord);
+ }
+ g.add(parachute);
  const rocketFlame=new THREE.Group();rocketFlame.visible=false;
  const flameOuter=new THREE.Mesh(new THREE.ConeGeometry(.34,1.35,10),new THREE.MeshBasicMaterial({color:0xff6a00,transparent:true,opacity:.95}));
  flameOuter.rotation.x=Math.PI;flameOuter.position.set(0,-.35,-.15);rocketFlame.add(flameOuter);
  const flameInner=new THREE.Mesh(new THREE.ConeGeometry(.18,.9,10),new THREE.MeshBasicMaterial({color:0xfff2a0,transparent:true,opacity:.98}));
  flameInner.rotation.x=Math.PI;flameInner.position.set(0,-.48,-.15);rocketFlame.add(flameInner);g.add(rocketFlame);
- scene.add(g);g.userData={name,speed:0,heading:0,progress:0,rocketFlame,variant:Math.abs(variant)%styles.length,tier:Math.max(1,Math.min(50,Math.abs(variant)+1))};return g
+ scene.add(g);g.userData={name,speed:0,heading:0,progress:0,rocketFlame,parachute,variant:Math.abs(variant)%styles.length,tier:Math.max(1,Math.min(50,Math.abs(variant)+1))};return g
 }
 function nearest(p){
  let best=Infinity,bestIndex=0,bestPoint=points[0];
@@ -369,6 +379,8 @@ let lobbyWorld=null;
 function resetAbilities(c){const u=c.userData;u.glideEnergy=100;u.rocketFuel=37+upgradeStat("rocket");u.rocketVelocity=0;u.rocketFlying=false;u.falling=false;u.dashMaxCharges=1+upgradeStat("dash");u.dashCharges=u.dashMaxCharges;u.dashCooldown=0;u.obstacleCooldown=0;u.padCooldown=0}
 let sandboxWorld=null;
 let sandboxTuning=null;
+let speedLimitPercent=100;
+function speedLimit(base){return Math.max(0,base*speedLimitPercent/100)}
 const SANDBOX_DEFAULTS=()=>({speed:carProfile().topSpeed+upgradeStat("engine"),accel:carProfile().acceleration+upgradeStat("accel"),handling:carProfile().handling+upgradeStat("handling"),dash:1+upgradeStat("dash"),fuel:37+upgradeStat("rocket"),glide:100});
 function setSandboxTuning(values=SANDBOX_DEFAULTS()){
  sandboxTuning={...values};
@@ -407,16 +419,16 @@ function driveSandbox(dt){
  const u=car.userData,forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight,steer=(left?1:0)-(right?1:0);
  u.dashMaxCharges=sandboxTuning?.dash??(1+upgradeStat("dash"));u.dashCharges=THREE.MathUtils.clamp(u.dashCharges??u.dashMaxCharges,0,u.dashMaxCharges);
  if(u.dashCharges<u.dashMaxCharges){u.dashCooldown=Math.max(0,(u.dashCooldown||0)-dt);if(u.dashCooldown<=0){u.dashCharges++;if(u.dashCharges<u.dashMaxCharges)u.dashCooldown=2.4}}
- if(keys.KeyQ&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed=Math.min((sandboxTuning?.speed??(carProfile().topSpeed+upgradeStat("engine")))+10,u.speed+34);u.dashCooldown=2.4;u.dashSmokeTimer=.6}
+ if(keys.KeyQ&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed=Math.min(speedLimit(sandboxTuning?.speed??(carProfile().topSpeed+upgradeStat("engine")))+10,u.speed+34);u.dashCooldown=2.4;u.dashSmokeTimer=.6}
  u.dashWasDown=!!keys.KeyQ;
  const rocketDown=!!(keys.Rocket1||keys.Digit1||keys.Numpad1||keys["1"]||keys.Space);
  if(rocketDown&&u.rocketFuel>0&&!u.rocketFlying){u.rocketFlying=true;u.falling=true;u.rocketVelocity=Math.max(10,u.rocketVelocity||0)}
  u.heading+=steer*(sandboxTuning?.handling??(carProfile().handling+upgradeStat("handling")))*THREE.MathUtils.clamp(Math.abs(u.speed)/18,.12,1)*dt*Math.sign(u.speed||1);
  u.speed+=((forward?(sandboxTuning?.accel??(carProfile().acceleration+upgradeStat("accel"))):back?-48:-Math.sign(u.speed)*Math.min(8,Math.abs(u.speed)*.65))*dt);
- u.speed=THREE.MathUtils.clamp(u.speed,-12,(sandboxTuning?.speed??(carProfile().topSpeed+upgradeStat("engine")))+8);
+ u.speed=THREE.MathUtils.clamp(u.speed,-12,speedLimit(sandboxTuning?.speed??(carProfile().topSpeed+upgradeStat("engine")))+8);
  car.position.x+=Math.sin(u.heading)*u.speed*dt;car.position.z+=Math.cos(u.heading)*u.speed*dt;car.rotation.y=u.heading;
  if(u.falling||u.rocketFlying){
-  const gliding=!!keys.KeyE&&u.glideEnergy>0;if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-24*dt);else u.glideEnergy=Math.min(sandboxTuning?.glide??100,(u.glideEnergy??100)+10*dt);
+  const gliding=!!keys.KeyE&&u.glideEnergy>0;if(u.parachute){u.parachute.visible=gliding;u.parachute.rotation.z=Math.sin(performance.now()*.0018)*.045;}if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-24*dt);else u.glideEnergy=Math.min(sandboxTuning?.glide??100,(u.glideEnergy??100)+10*dt);
   const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<Math.max(80,(sandboxTuning?.fuel??37)*1.5);
   if(u.rocketFlame)u.rocketFlame.visible=thrust;
   if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-34*dt);u.rocketVelocity=Math.min(30,(u.rocketVelocity||0)+42*dt)}
@@ -498,12 +510,13 @@ function drive(dt){
   // Preserve air momentum and give the player real steering/throttle control.
   u.heading+=steer*3.4*dt*Math.sign(u.speed||1);
   u.speed+=((forward?18:0)-(back?24:0))*dt;
-  u.speed=THREE.MathUtils.clamp(u.speed,-18,carProfile().topSpeed+upgradeStat("engine")+8);
+  u.speed=THREE.MathUtils.clamp(u.speed,-18,speedLimit(carProfile().topSpeed+upgradeStat("engine"))+8);
   u.speed*=Math.pow(.9995,dt*60);
   car.position.x+=Math.sin(u.heading)*u.speed*dt;
   car.position.z+=Math.cos(u.heading)*u.speed*dt;
   car.rotation.y=u.heading;
   const gliding=!!keys.KeyE&&u.glideEnergy>0;
+  if(u.parachute){u.parachute.visible=gliding;u.parachute.rotation.z=Math.sin(performance.now()*.0018)*.045;}
   if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-24*dt);
   else u.glideEnergy=Math.min(100,u.glideEnergy+10*dt);
   const rocketGround=nearest(car.position),rocketCeiling=rocketGround.point.y-.06+15;
@@ -535,7 +548,7 @@ function drive(dt){
  const onMud=mudPatches.some(p=>car.position.distanceToSquared(p.position)<p.radius*p.radius);
  const coastDrag=Math.sign(u.speed)*Math.min(8,Math.abs(u.speed)*.65);
  u.speed+=((forward?(onMud?13:carProfile().acceleration+upgradeStat("accel")):back?-48:-coastDrag))*dt;
- u.speed=THREE.MathUtils.clamp(u.speed,-12,onMud?25:carProfile().topSpeed+upgradeStat("engine"));
+ u.speed=THREE.MathUtils.clamp(u.speed,-12,Math.min(onMud?25:Infinity,speedLimit(carProfile().topSpeed+upgradeStat("engine"))));
  u.heading+=steer*(carProfile().handling+upgradeStat("handling"))*THREE.MathUtils.clamp(Math.abs(u.speed)/18,.12,1)*dt*Math.sign(u.speed||1);
  car.position.x+=Math.sin(u.heading)*u.speed*dt;
  car.position.z+=Math.cos(u.heading)*u.speed*dt;
@@ -546,7 +559,7 @@ function drive(dt){
  else car.position.y=track.point.y-.06;
  if(!u.falling){
   if(u.obstacleCooldown===0){for(const h of hazards){if(car.position.distanceToSquared(h.position)<(h.radius+1.35)*(h.radius+1.35)){u.speed*=Math.max(.25,.48+upgradeStat("armor"));u.obstacleCooldown=.75;break}}}
-  if(u.padCooldown===0){for(const p of speedPads){if(car.position.distanceToSquared(p.position)<p.radius*p.radius){u.speed=Math.min(76,u.speed+24);u.padCooldown=1.1;break}}}
+  if(u.padCooldown===0){for(const p of speedPads){if(car.position.distanceToSquared(p.position)<p.radius*p.radius){u.speed=Math.min(speedLimit(carProfile().topSpeed+upgradeStat("engine")),u.speed+24);u.padCooldown=1.1;break}}}
   if(onMud)u.speed*=Math.pow(.965+upgradeStat("tires"),dt*60);
  }
  car.rotation.y=u.heading;updateAbilityBars(u);
@@ -769,3 +782,6 @@ renderLeaderboard();renderGarage();
 let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.04);last=now;if(car&&["solo","network","host","sandbox"].includes(mode)){if(mode==="solo"||roomPhase==="racing")raceClock+=dt;drive(dt);if(mode==="solo"){aiDrive(dt);resolveCarCollisions()}if(mode==="network"){netClock+=dt;if(netClock>.05){sendToHost();netClock=0}}if(mode==="host"){netClock+=dt;if(netClock>.05){updateMultiplayerRace();resolveCarCollisions();broadcast();netClock=0}}follow(dt)}updateSmoke(dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
 document.querySelectorAll("[data-menu-tab]").forEach(button=>button.addEventListener("click",()=>setMenuTab(button.dataset.menuTab)));setMenuTab("race");
 $("solo").onclick=startSolo;$("sandbox").onclick=startSandbox;$("host").onclick=hostGame;$("join").onclick=joinGame;$("again").onclick=()=>{if(mode==="host")startMultiplayerRace();else startSolo()};$("hostStart").onclick=startMultiplayerRace;$("spectateNext").onclick=()=>{spectatorIndex++};$("chatSend").onclick=sendChat;$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendChat()}});$("leaveSession").onclick=leaveSession;
+const speedLimitInput=$("speedLimit");
+const speedLimitValue=$("speedLimitValue");
+if(speedLimitInput){speedLimitInput.addEventListener("input",()=>{speedLimitPercent=Number(speedLimitInput.value);if(speedLimitValue)speedLimitValue.textContent=speedLimitPercent+"%";if(car){const base=mode==="sandbox"?(sandboxTuning?.speed??carProfile().topSpeed+upgradeStat("engine")):carProfile().topSpeed+upgradeStat("engine");car.userData.speed=Math.min(car.userData.speed,speedLimit(base)+8);}});}
