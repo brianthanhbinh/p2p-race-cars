@@ -84,7 +84,7 @@ function renderGarage(){
  shop.querySelectorAll("[data-car-tier]").forEach(button=>button.addEventListener("click",()=>{const tier=Number(button.dataset.carTier);if(garage.ownedTiers.includes(tier))selectCarTier(tier);else buyCarTier(tier)}));
  list.innerHTML=UPGRADE_TYPES.map(item=>{
   const level=garage.levels[item.id],limit=upgradeLimit(),max=level>=limit,cost=upgradeCost(item),gain=carProfile().upgrades[item.id];
-  return '<div class="upgrade"><div class="upgrade-info"><b>'+item.name+'</b><small>'+item.desc+' · +'+gain+' per level</small><span>LEVEL '+level+' / 5</span></div><button data-upgrade="'+item.id+'" '+(max||garage.coins<cost?'disabled':'')+'>'+(max?'MAXED':'UPGRADE · '+cost)+'</button></div>';
+  return '<div class="upgrade"><div class="upgrade-info"><b>'+item.name+'</b><small>'+item.desc+' · +'+gain+' per level</small><span>LEVEL '+level+' / '+limit+'</span></div><button data-upgrade="'+item.id+'" '+(max||garage.coins<cost?'disabled':'')+'>'+(max?'MAXED':'UPGRADE · '+cost)+'</button></div>';
  }).join("");
  list.querySelectorAll("[data-upgrade]").forEach(button=>button.addEventListener("click",()=>{
   const item=UPGRADE_TYPES.find(x=>x.id===button.dataset.upgrade);if(!item)return;
