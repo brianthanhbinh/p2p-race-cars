@@ -392,7 +392,9 @@ function drive(dt){
   const gliding=!!keys.KeyE&&u.glideEnergy>0;
   if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-24*dt);
   else u.glideEnergy=Math.min(100,u.glideEnergy+10*dt);
-  const rocketGround=nearest(car.position),rocketCeiling=rocketGround.point.y-.06+15;\n  const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<rocketCeiling;\n  if(u.rocketFlame){u.rocketFlame.visible=thrust;if(thrust){const pulse=.88+Math.sin(performance.now()*.035)*.12;u.rocketFlame.scale.set(pulse,.85+Math.sin(performance.now()*.05)*.22,pulse);}}
+  const rocketGround=nearest(car.position),rocketCeiling=rocketGround.point.y-.06+15;
+  const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<rocketCeiling;
+  if(u.rocketFlame){u.rocketFlame.visible=thrust;if(thrust){const pulse=.88+Math.sin(performance.now()*.035)*.12;u.rocketFlame.scale.set(pulse,.85+Math.sin(performance.now()*.05)*.22,pulse);}}
   if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-34*dt);u.rocketFlying=true;u.rocketVelocity=Math.min(21+upgradeStat("rocket")*.08,(u.rocketVelocity||0)+(42+upgradeStat("rocket")*.35)*dt);}
   else u.rocketVelocity=(u.rocketVelocity||0)-(gliding?1.8:24)*dt;
   if(gliding&&!thrust){u.speed*=Math.pow(.999,dt*60);u.rocketVelocity=Math.max(u.rocketVelocity,-5.5);}
@@ -649,4 +651,5 @@ function setMenuTab(tab){
 }
 renderLeaderboard();renderGarage();
 let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.04);last=now;if(car&&["solo","network","host"].includes(mode)){if(mode==="solo"||roomPhase==="racing")raceClock+=dt;drive(dt);if(mode==="solo"){aiDrive(dt);resolveCarCollisions()}if(mode==="network"){netClock+=dt;if(netClock>.05){sendToHost();netClock=0}}if(mode==="host"){netClock+=dt;if(netClock>.05){updateMultiplayerRace();resolveCarCollisions();broadcast();netClock=0}}follow(dt)}updateSmoke(dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
-document.querySelectorAll("[data-menu-tab]").forEach(button=>button.addEventListener("click",()=>setMenuTab(button.dataset.menuTab)));setMenuTab("race");\n$("solo").onclick=startSolo;$("host").onclick=hostGame;$("join").onclick=joinGame;$("again").onclick=()=>{if(mode==="host")startMultiplayerRace();else startSolo()};$("hostStart").onclick=startMultiplayerRace;$("spectateNext").onclick=()=>{spectatorIndex++};$("chatSend").onclick=sendChat;$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendChat()}});$("leaveSession").onclick=leaveSession;
+document.querySelectorAll("[data-menu-tab]").forEach(button=>button.addEventListener("click",()=>setMenuTab(button.dataset.menuTab)));setMenuTab("race");
+$("solo").onclick=startSolo;$("host").onclick=hostGame;$("join").onclick=joinGame;$("again").onclick=()=>{if(mode==="host")startMultiplayerRace();else startSolo()};$("hostStart").onclick=startMultiplayerRace;$("spectateNext").onclick=()=>{spectatorIndex++};$("chatSend").onclick=sendChat;$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendChat()}});$("leaveSession").onclick=leaveSession;
