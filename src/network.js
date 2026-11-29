@@ -78,7 +78,7 @@ class RoomLink extends Events {
 
 export class RandomRushPeer extends Events {
   constructor({role,room=""}){
-    super();this.role=role;this.room=room;this.id=role==="host"?room:"guest-"+crypto.randomUUID();
+    super();this.role=role;this.room=room;this.id=role==="host"?"1ps2p-creative-"+room:"guest-"+crypto.randomUUID();
     this.socket=null;this.links=new Map();this.destroyed=false;
     this.socket=new WebSocket(SIGNAL_URL);
     this.socket.addEventListener("open",()=>{
@@ -100,7 +100,7 @@ export class RandomRushPeer extends Events {
   }
   handleMessage(event){
     let msg;try{msg=JSON.parse(event.data);}catch{return;}
-    if(msg.type==="host-ready"){this.id=msg.room;this.emit("open",this.id);return;}
+    if(msg.type==="host-ready"){this.id="1ps2p-creative-"+msg.room;this.emit("open",this.id);return;}
     if(msg.type==="room-joined"){
       this.hostId=msg.hostId;
       const link=this.links.get("host")||this.links.get("pending-host");if(link){link.peer=msg.hostId;this.links.set("host",link);this.links.delete("pending-host");}
