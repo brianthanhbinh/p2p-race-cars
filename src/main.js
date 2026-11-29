@@ -516,7 +516,7 @@ async function hostGame(){
  $("share").hidden=true;$("roomCode").hidden=true;$("net").textContent="Starting room…";
  const code=requestedId||makeRoomCode();
  try{await openRoom(code)}catch(error){$("net").textContent="Could not start Trystero room";console.error("[Random Rush P2P] room creation failed",error);return}
- $("share").hidden=false;$("share").textContent="Room code · tell your friends: "+code;$("roomCode").hidden=false;$("roomCode").textContent="ROOM CODE · SHARE WITH FRIENDS "+code;$("net").textContent="Hosting · room "+code;
+ $("share").hidden=false;$("share").textContent="Room code · tell your friends: "+code;$("roomCode").hidden=false;$("roomCode").textContent="ROOM CODE · SHARE WITH FRIENDS "+code;$("net").textContent=Object.keys(room.getPeers()).length?"Player connected":"Hosting · room "+code;
 }
 async function joinGame(){
  const code=$("code").value.trim().toUpperCase();
@@ -525,8 +525,9 @@ async function joinGame(){
  if(room)await leaveSession();
  mode="network";hostPeerId=null;localPeerId=null;remotes.clear();$("net").textContent="Searching for room…";
  try{await openRoom(code)}catch(error){$("net").textContent="Could not join Trystero room";console.error("[Random Rush P2P] room join failed",error);return}
- $("net").textContent="Room found · establishing peer connection…";
- joinTimer=setTimeout(async()=>{
+ if(hostPeerId)$("net").textContent="Connected · syncing race";
+ else $("net").textContent="Room found · establishing peer connection…";
+ if(!hostPeerId)joinTimer=setTimeout(async()=>{
   if(mode==="network"&&!hostPeerId){
    $("net").textContent="No host response · check the room code and try again";
    if(room){try{await room.leave()}catch{}}
