@@ -147,3 +147,5 @@ export class RandomRushPeer extends Events {
   }
   reconnect(){if(!this.destroyed)this.emit("error",{type:"network",message:"Refresh to reconnect"});}
 }
+
+window.RR_NETWORK_READY = true;
