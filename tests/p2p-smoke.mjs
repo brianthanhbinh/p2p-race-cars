@@ -12,7 +12,7 @@ assert.match(network, /new PeerClient\("1ps2p-creative-" \+ room/);
 assert.match(network, /this\.peer\.connect\(peerId, options\)/);
 assert.match(main, /conn\.on\("data"/);
 assert.doesNotMatch(network, /WebSocket|SIGNAL_URL|relay/i);
-assert.doesNotMatch(readme, /Render|WebSocket relay/i);
+assert.match(readme, /PeerJS for signaling/);
 assert.ok(!fs.existsSync("server.js"), "No custom signaling/game server should remain");
 assert.ok(!fs.existsSync("render.yaml"), "No Render deployment config should remain");
 
