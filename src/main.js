@@ -55,7 +55,7 @@ function saveGarage(){garage.carLevels[garage.selectedTier]={...garage.levels};t
 const CAR_PRICES=[0,1000,2500,5000,8500,13000,20000,28000,38000,52000,70000,95000];
 function buyCarTier(tier){tier=Math.max(1,Math.min(12,Number(tier)||1));if(garage.ownedTiers.includes(tier)){selectCarTier(tier);return}const price=CAR_PRICES[tier-1];if(garage.coins<price)return;garage.coins-=price;garage.ownedTiers.push(tier);garage.ownedTiers.sort((a,b)=>a-b);selectCarTier(tier)}
 function upgradeCost(item){return Math.ceil(item.base*carProfile().cost*(garage.levels[item.id]+1))}
-function selectCarTier(tier){tier=Math.max(1,Math.min(7,Number(tier)||1));if(!garage.ownedTiers.includes(tier))return;garage.carLevels[garage.selectedTier]={...garage.levels};garage.selectedTier=tier;garage.levels={...emptyUpgradeLevels(),...(garage.carLevels[garage.selectedTier]||{})};saveGarage();renderGarage();renderCarStats()}
+function selectCarTier(tier){tier=Math.max(1,Math.min(12,Number(tier)||1));if(!garage.ownedTiers.includes(tier))return;garage.carLevels[garage.selectedTier]={...garage.levels};garage.selectedTier=tier;garage.levels={...emptyUpgradeLevels(),...(garage.carLevels[garage.selectedTier]||{})};saveGarage();renderGarage();renderCarStats()}
 function renderCarStats(){const profile=carProfile(),el=$("carStats");if(el)el.textContent="Top speed "+profile.topSpeed+" · Acceleration "+profile.acceleration+" · Handling "+profile.handling.toFixed(2)+" · Upgrade cost ×"+profile.cost.toFixed(2)}
 
 function carPreviewSvg(tier){
