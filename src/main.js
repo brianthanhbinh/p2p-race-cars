@@ -372,11 +372,11 @@ let sandboxTuning=null;
 const SANDBOX_DEFAULTS=()=>({speed:carProfile().topSpeed+upgradeStat("engine"),accel:carProfile().acceleration+upgradeStat("accel"),handling:carProfile().handling+upgradeStat("handling"),dash:1+upgradeStat("dash"),fuel:37+upgradeStat("rocket"),glide:100});
 function setSandboxTuning(values=SANDBOX_DEFAULTS()){
  sandboxTuning={...values};
- const fields=[["speed","sbSpeed","sbSpeedOut"],["accel","sbAccel","sbAccelOut"],["handling","sbHandling","sbHandlingOut"],["dash","sbDash","sbDashOut"],["fuel","sbFuel","sbFuelOut"],["glide","sbGlide","sbGlideOut"]];
- for(const [key,inputId,outId] of fields){const input=$(inputId),out=$(outId);if(input)input.value=sandboxTuning[key];if(out)out.textContent=String(sandboxTuning[key]);}
+ const fields=[["speed","sbSpeed"],["accel","sbAccel"],["handling","sbHandling"],["dash","sbDash"],["fuel","sbFuel"],["glide","sbGlide"]];
+ for(const [key,inputId] of fields){const input=$(inputId);if(input)input.value=sandboxTuning[key];}
  if(car){const u=car.userData;u.dashMaxCharges=sandboxTuning.dash;u.dashCharges=Math.min(u.dashCharges??sandboxTuning.dash,sandboxTuning.dash);u.rocketFuel=Math.min(u.rocketFuel??sandboxTuning.fuel,sandboxTuning.fuel);u.glideEnergy=Math.min(u.glideEnergy??sandboxTuning.glide,sandboxTuning.glide);updateAbilityBars(u);}
 }
-function readSandboxTuning(){if(!sandboxTuning)return;const fields=[["speed","sbSpeed"],["accel","sbAccel"],["handling","sbHandling"],["dash","sbDash"],["fuel","sbFuel"],["glide","sbGlide"]];for(const [key,id] of fields)sandboxTuning[key]=Number($(id).value);setSandboxTuning(sandboxTuning);}
+function readSandboxTuning(){if(!sandboxTuning)return;const fields=[["speed","sbSpeed"],["accel","sbAccel"],["handling","sbHandling"],["dash","sbDash"],["fuel","sbFuel"],["glide","sbGlide"]];const next={...sandboxTuning};for(const [key,id] of fields){const input=$(id);if(input.value.trim()==="")return;const value=Number(input.value);if(!Number.isFinite(value))return;next[key]=Math.min(Number(input.max),Math.max(Number(input.min),value));}setSandboxTuning(next);}
 
 function setup(seedValue,network=false){
  floor.visible=true;
@@ -760,7 +760,7 @@ async function joinGame(){
  },45000);
 }
 function setMenuTab(tab){
- ["sbSpeed","sbAccel","sbHandling","sbDash","sbFuel","sbGlide"].forEach(id=>$(id).addEventListener("input",readSandboxTuning));
+ ["sbSpeed","sbAccel","sbHandling","sbDash","sbFuel","sbGlide"].forEach(id=>$(id).addEventListener("change",readSandboxTuning));
 $("sandboxResetStats").onclick=()=>setSandboxTuning(SANDBOX_DEFAULTS());
 document.querySelectorAll("[data-menu-tab]").forEach(button=>button.classList.toggle("active",button.dataset.menuTab===tab));
  document.querySelectorAll(".menu-tab-content").forEach(panel=>{const active=panel.id==="menuTab"+tab[0].toUpperCase()+tab.slice(1);panel.hidden=!active;panel.classList.toggle("active",active)});
