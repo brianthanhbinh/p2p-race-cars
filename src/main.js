@@ -402,7 +402,7 @@ function drive(dt){
   const previousY=car.position.y;
   car.position.y+=u.rocketVelocity*dt;
   const landing=nearest(car.position),roadY=landing.point.y-.06;
-   const rocketCeiling=roadY+15;if(car.position.y>rocketCeiling){car.position.y=rocketCeiling;u.rocketVelocity=Math.min(0,u.rocketVelocity);u.rocketFlying=false;u.falling=true;}
+   if(car.position.y>rocketCeiling){car.position.y=rocketCeiling;u.rocketVelocity=Math.min(0,u.rocketVelocity);u.rocketFlying=false;u.falling=true;}
   if(mode==="solo"&&landing.index>=N-12&&!done){done=true;rewardRace();recordFinish();$("resultText").textContent="You reached the finish! Time: "+raceClock.toFixed(1)+"s · +50 coins";$("result").hidden=false;}
   const overRoad=landing.distance<W*.5-.5;
   const crossedRoad=previousY>=roadY-.5&&car.position.y<=roadY+1.5;
