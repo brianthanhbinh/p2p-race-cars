@@ -368,7 +368,7 @@ function nearest(p){
  }
  return {distance:Math.sqrt(best),index:bestIndex,point:bestPoint}
 }
-function place(c,lane=0){const p=points[0],t=points[1].clone().sub(p).normalize(),side=new THREE.Vector3(-t.z,0,t.x);c.position.copy(p).addScaledVector(side,lane);c.position.y=p.y-.06;c.rotation.y=Math.atan2(t.x,t.z);c.userData.heading=c.rotation.y;c.userData.speed=0;c.userData.falling=false;c.userData.rocketFlying=false;c.userData.rocketVelocity=0;c.rotation.x=0}
+function place(c,lane=0){const p=points[0],t=points[1].clone().sub(p).normalize(),side=new THREE.Vector3(-t.z,0,t.x);c.position.copy(p).addScaledVector(side,lane);c.position.y=p.y-.06;c.userData.respawnY=c.position.y;c.rotation.y=Math.atan2(t.x,t.z);c.userData.heading=c.rotation.y;c.userData.speed=0;c.userData.falling=false;c.userData.rocketFlying=false;c.userData.rocketVelocity=0;c.rotation.x=0}
 function lobbyPosition(index=0){const p=points[0],t=points[1].clone().sub(p).setY(0).normalize(),side=new THREE.Vector3(-t.z,0,t.x);return p.clone().addScaledVector(side,75).addScaledVector(t,((index%8)-3.5)*5).setY(p.y+.08)}
 function moveToLobby(c,index=0){const p=lobbyPosition(index);c.position.copy(p);c.rotation.y=Math.atan2(points[1].x-points[0].x,points[1].z-points[0].z);c.userData.heading=c.rotation.y;c.userData.speed=0;c.userData.falling=false;c.userData.rocketFlying=false;c.userData.rocketVelocity=0}
 function clampLobbyPosition(position){const center=lobbyPosition(0);position.x=THREE.MathUtils.clamp(position.x,center.x-42,center.x+42);position.z=THREE.MathUtils.clamp(position.z,center.z-42,center.z+42);position.y=center.y;return position}
@@ -396,7 +396,7 @@ function setup(seedValue,network=false){
 function startSolo(){mode="solo";setup(Math.floor(Math.random()*0xffffffff),false);const opponents=[["Tier 1 Car",0x45a5ff,-7,1],["Tier 2 Car",0xf16b73,0,2],["Tier 3 Car",0x80d88b,7,3]];for(let i=0;i<opponents.length;i++){const [name,color,lane,tier]=opponents[i],ai=makeCar(name,color,tier-1);place(ai,lane);ai.userData.ai=true;ai.userData.tier=tier;remotes.set("ai"+i,{mesh:ai,ai:true})}}
 function resetSandbox(){
  if(!car)return;
- car.position.set(0,0,0);car.rotation.set(0,0,0);
+ car.position.set(0,0,0);car.userData.respawnY=car.position.y;car.rotation.set(0,0,0);
  const u=car.userData;u.heading=0;u.speed=0;u.falling=false;u.rocketFlying=false;u.rocketVelocity=0;u.dashWasDown=false;u.dashSmokeTimer=0;
  resetAbilities(car);if(sandboxTuning){car.userData.rocketFuel=sandboxTuning.fuel;car.userData.glideEnergy=sandboxTuning.glide;car.userData.dashMaxCharges=sandboxTuning.dash;car.userData.dashCharges=sandboxTuning.dash;} $("speed").textContent="0";$("lap").textContent="INFINITE TEST AREA";$("result").hidden=true;
 }
@@ -429,12 +429,12 @@ function driveSandbox(dt){
  car.position.x+=Math.sin(u.heading)*u.speed*dt;car.position.z+=Math.cos(u.heading)*u.speed*dt;car.rotation.y=u.heading;
  if(u.falling||u.rocketFlying){
   const gliding=!!keys.KeyE&&u.glideEnergy>0;if(u.parachute){u.parachute.visible=gliding;u.parachute.rotation.z=Math.sin(performance.now()*.0018)*.045;}if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-24*dt);else u.glideEnergy=Math.min(sandboxTuning?.glide??100,(u.glideEnergy??100)+10*dt);
-  const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<50;
+  const sandboxCeiling=(Number.isFinite(u.respawnY)?u.respawnY:0)+50;\n  const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<sandboxCeiling;
   if(u.rocketFlame)u.rocketFlame.visible=thrust;
   if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-34*dt);u.rocketVelocity=Math.min(30,(u.rocketVelocity||0)+42*dt)}
   else {u.rocketVelocity=(u.rocketVelocity||0)-(gliding?1.8:24)*dt;if(gliding)u.rocketVelocity=Math.max(-5.5,u.rocketVelocity)}
   car.position.y+=u.rocketVelocity*dt;
-  if(car.position.y>50){car.position.y=50;u.rocketVelocity=Math.min(0,u.rocketVelocity);u.rocketFlying=false;}
+  if(car.position.y>sandboxCeiling){car.position.y=sandboxCeiling;u.rocketVelocity=Math.min(0,u.rocketVelocity);u.rocketFlying=false;}
   if(car.position.y<=0){car.position.y=0;u.rocketVelocity=0;u.falling=false;u.rocketFlying=false;u.rocketFuel=sandboxTuning?.fuel??(37+upgradeStat("rocket"));if(u.rocketFlame)u.rocketFlame.visible=false}
  }else car.position.y=0;
  if(u.dashSmokeTimer>0){u.dashSmokeTimer-=dt;smokeClock+=dt;if(smokeClock>.035){spawnDashSmoke();smokeClock=0}}
@@ -520,7 +520,7 @@ function drive(dt){
   if(u.parachute){u.parachute.visible=gliding;u.parachute.rotation.z=Math.sin(performance.now()*.0018)*.045;}
   if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-24*dt);
   else u.glideEnergy=Math.min(100,u.glideEnergy+10*dt);
-  const rocketGround=nearest(car.position),rocketCeiling=rocketGround.point.y-.06+50;
+  const rocketCeiling=(Number.isFinite(u.respawnY)?u.respawnY:(points[0]?.y-.06??0))+50;
   const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<rocketCeiling;
   if(u.rocketFlame){u.rocketFlame.visible=thrust;if(thrust){const pulse=.88+Math.sin(performance.now()*.035)*.12;u.rocketFlame.scale.set(pulse,.85+Math.sin(performance.now()*.05)*.22,pulse);}}
   if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-34*dt);u.rocketFlying=true;u.rocketVelocity=Math.min(21+upgradeStat("rocket")*.08,(u.rocketVelocity||0)+(42+upgradeStat("rocket")*.35)*dt);}
