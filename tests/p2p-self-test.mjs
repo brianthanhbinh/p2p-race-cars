@@ -25,21 +25,24 @@ try{
   page.on("console",m=>{if(m.type()==="error")diagnostics.push(label+" console: "+m.text())});
   page.on("requestfailed",r=>diagnostics.push(label+" request failed: "+r.url()+" · "+(r.failure()?.errorText||"unknown")));
   await page.goto("http://127.0.0.1:4173",{waitUntil:"domcontentloaded"});
-  await page.waitForFunction(()=>typeof window.Peer==="function",null,{timeout:30000});
+  await page.waitForFunction(()=>typeof document.querySelector("#host")?.onclick==="function",{},{timeout:30000});
  }
  const room="RR-CI-"+Date.now().toString(36).toUpperCase();
  await host.locator("#hostId").fill(room);
  await host.locator("#host").click();
- await host.waitForFunction(code=>document.querySelector("#net").textContent.includes("Hosting · room "+code),room,{timeout:45000});
+ await host.waitForFunction(code=>document.querySelector("#net").textContent.includes("Hosting · room "+code)||document.querySelector("#net").textContent.includes("Player connected"),room,{timeout:45000});
  console.log("HOST READY: "+room);
  await join.locator("#code").fill(room);
  await join.locator("#join").click();
  await join.waitForFunction(()=>document.querySelector("#net").textContent.includes("Connected · syncing race"),null,{timeout:90000});
  await host.waitForFunction(()=>document.querySelector("#net").textContent.includes("Player connected"),null,{timeout:30000});
- console.log("PASS: two independent browser contexts connected through PeerJS.");
- console.log("HOST: "+await host.locator("#net").textContent()+" | JOIN: "+await join.locator("#net").textContent());
+ console.log("PASS: two independent browser contexts joined the same Trystero room.");
+ await host.locator("#hostStart").click();
+ await join.waitForFunction(()=>document.querySelector("#net").textContent.includes("Race in progress"),null,{timeout:30000});
+ console.log("PASS: host race-start message reached the joining browser.");
+ if(diagnostics.length)throw new Error("Browser diagnostics: "+diagnostics.join("\n"));
 }catch(error){
- console.error("FAIL: two-browser P2P integration test",error);
+ console.error("FAIL: Trystero two-browser integration test",error);
  if(diagnostics.length)console.error("Browser diagnostics:",diagnostics.join("\n"));
  process.exitCode=1;
 }finally{

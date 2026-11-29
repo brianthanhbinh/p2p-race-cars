@@ -14,13 +14,13 @@ Then visit http://localhost:8000.
 
 ## Multiplayer
 
-Multiplayer uses PeerJS and its public cloud signaling service. No separate Node.js signaling server or Render deployment is required.
+Multiplayer uses [Trystero](https://trystero.dev/) with its default public Nostr signaling relays. No dedicated game server, custom signaling server, or Render deployment is required.
 
 - Host: choose a room ID or leave it blank for a generated code, then click **Host P2P**.
 - Join: enter the host's room code and click **Join room**.
 - Keep the host's browser open while playing.
 
-PeerJS handles signaling; the game sends race data directly over WebRTC data connections. Some restrictive networks may still block direct peer connections.
+Trystero uses signaling relays only to discover peers and exchange encrypted connection setup. Once connected, race data travels directly between browsers over WebRTC. WebRTC still uses ICE; some restrictive networks may need TURN relay support and may not connect directly.
 
 ## Controls
 
