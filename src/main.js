@@ -64,6 +64,29 @@ function selectCarTier(tier){tier=Math.max(1,Math.min(50,Number(tier)||1));if(!g
 function renderCarStats(){const profile=carProfile(),el=$("carStats");if(el)el.textContent="Top speed "+profile.topSpeed+" · Acceleration "+profile.acceleration+" · Handling "+profile.handling.toFixed(2)+" · Upgrade cost ×"+profile.cost.toFixed(2)}
 
 function carPreviewSvg(tier){
+ if(tier>=13){
+  const n=tier-13,seed=tier*37;
+  const hue=(tier*47+18)%360,accent="hsl("+hue+",88%,62%)",trim="hsl("+((hue+48)%360)+",95%,72%)";
+  const points=[
+   [50,5+(n%5)*.7],[65+(n%4)*1.5,13+(n%3)*2],[77-(n%3)*1.2,31+(n%4)],[72+(n%5),76-(n%3)*2],
+   [61+(n%4),94-(n%5)],[39-(n%4),94-(n%5)],[28-(n%5),76-(n%3)*2],[23+(n%3)*1.2,31+(n%4)],[35-(n%4)*1.5,13+(n%3)*2]
+  ];
+  const body=points.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ")+"Z";
+  const roofW=22+(n%6)*2.1,roofX=(100-roofW)/2,roofY=27+(n%4)*2;
+  const roofH=37+(n%5)*2;
+  const style=n%6;
+  let detail="";
+  if(style===0)detail="<path d='M50 12 L50 87' stroke='"+trim+"' stroke-width='4'/><path d='M31 76 L69 76' stroke='#fff' stroke-opacity='.65' stroke-width='2'/>";
+  if(style===1)detail="<path d='M29 34 L71 34 M27 68 L73 68' stroke='"+trim+"' stroke-width='4'/><circle cx='50' cy='51' r='7' fill='"+trim+"'/>";
+  if(style===2)detail="<path d='M34 20 L66 20 L72 28 L28 28Z' fill='"+trim+"'/><path d='M34 80 L66 80 L60 89 L40 89Z' fill='"+trim+"'/>";
+  if(style===3)detail="<path d='M31 43 L42 49 L31 56 M69 43 L58 49 L69 56' fill='none' stroke='"+trim+"' stroke-width='4' stroke-linecap='round'/>";
+  if(style===4)detail="<path d='M35 17 L42 22 L58 22 L65 17 M34 82 L43 87 L57 87 L66 82' fill='none' stroke='"+trim+"' stroke-width='4'/><path d='M38 58 L62 58' stroke='#fff' stroke-width='2'/>";
+  if(style===5)detail="<path d='M28 38 L72 38 M30 45 L70 45 M32 52 L68 52' stroke='"+trim+"' stroke-width='2.5'/><path d='M37 72 L63 72' stroke='#fff' stroke-width='3'/>";
+  const aero=n%3===0?"<path d='M25 17 L75 17 L69 10 L31 10Z' fill='#18283a' stroke='"+trim+"' stroke-width='2'/>":"";
+  const side=n%2===0?"<path d='M27 30 L33 36 L33 67 L27 73 M73 30 L67 36 L67 67 L73 73' fill='none' stroke='"+trim+"' stroke-width='2.5'/>":"";
+  const label=String(tier).padStart(2,"0");
+  return "<svg class='car-preview' viewBox='0 0 100 100' role='img' aria-label='Tier "+tier+" car preview'><defs><linearGradient id='paint"+tier+"' x1='0' y1='0' x2='1' y2='1'><stop stop-color='"+trim+"'/><stop offset='1' stop-color='"+accent+"'/></linearGradient></defs><ellipse cx='50' cy='53' rx='42' ry='47' fill='#020b15' opacity='.4'/><g fill='#080f19' stroke='#8395a6' stroke-width='1'><rect x='14' y='27' width='15' height='22' rx='4'/><rect x='71' y='27' width='15' height='22' rx='4'/><rect x='14' y='64' width='15' height='22' rx='4'/><rect x='71' y='64' width='15' height='22' rx='4'/></g>"+aero+"<path d='"+body+"' fill='url(#paint"+tier+")' stroke='#f3fbff' stroke-opacity='.85' stroke-width='1.8'/>"+side+"<path d='M'+roofX+' '+roofY+' Q50 '+(roofY-5)+' '+(100-roofX)+' '+roofY+' L'+(100-roofX-2)+' '+(roofY+roofH)+' Q50 '+(roofY+roofH+5)+' '+(roofX+2)+' '+(roofY+roofH)+'Z' fill='#142a40' stroke='#b8e8ff' stroke-opacity='.75' stroke-width='1.5'/>"+detail+"<path d='M39 9 L61 9' stroke='#fff' stroke-width='2.5' stroke-linecap='round'/><path d='M37 91 L63 91' stroke='"+trim+"' stroke-width='3' stroke-linecap='round'/><text x='50' y='54' text-anchor='middle' font-size='8' font-weight='900' fill='#ffffff' opacity='.8'>"+label+"</text></svg>";
+ }
  const bodies=[
   "M50 8 C66 8 72 19 72 34 L68 73 Q66 88 50 91 Q34 88 32 73 L28 34 C28 19 34 8 50 8Z",
   "M50 7 C69 7 76 20 76 38 L72 77 Q69 91 50 93 Q31 91 28 77 L24 38 C24 20 31 7 50 7Z",
