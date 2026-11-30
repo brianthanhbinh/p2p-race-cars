@@ -137,3 +137,5 @@
 #multiplayerConnection{margin-top:14px;padding-top:12px;border-top:1px solid #29465d}
 #multiplayerConnection label{display:block;margin:10px 0}
 #multiplayerConnection>button{width:100%;margin:5px 0}
+
+#menuTabSettings .setting-option select{width:auto;min-width:130px;max-width:48%;margin:0;padding:9px 28px 9px 10px;border:1px solid #526477;border-radius:8px;background:#0b1928;color:#fff;font:600 12px system-ui;accent-color:#ffcf38}#menuTabSettings .setting-option{min-height:64px}#menuTabSettings .setting-option input[type=checkbox]{margin:0}
