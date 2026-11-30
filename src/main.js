@@ -368,7 +368,7 @@ function nearest(p){
  }
  return {distance:Math.sqrt(best),index:bestIndex,point:bestPoint}
 }
-// Rocket altitude is capped 50 units above the shared fall/death boundary.
+// Rocket altitude is capped 80 units above the shared fall/death boundary.
 const ROCKET_DEATH_Y=-45,ROCKET_ALTITUDE_LIMIT=ROCKET_DEATH_Y+80;
 function place(c,lane=0){const p=points[0],t=points[1].clone().sub(p).normalize(),side=new THREE.Vector3(-t.z,0,t.x);c.position.copy(p).addScaledVector(side,lane);c.position.y=p.y-.06;c.userData.respawnY=c.position.y;c.rotation.y=Math.atan2(t.x,t.z);c.userData.heading=c.rotation.y;c.userData.speed=0;c.userData.falling=false;c.userData.rocketFlying=false;c.userData.rocketVelocity=0;c.rotation.x=0}
 function lobbyPosition(index=0){const p=points[0],t=points[1].clone().sub(p).setY(0).normalize(),side=new THREE.Vector3(-t.z,0,t.x);return p.clone().addScaledVector(side,75).addScaledVector(t,((index%8)-3.5)*5).setY(p.y+.08)}
@@ -431,7 +431,8 @@ function driveSandbox(dt){
  car.position.x+=Math.sin(u.heading)*u.speed*dt;car.position.z+=Math.cos(u.heading)*u.speed*dt;car.rotation.y=u.heading;
  if(u.falling||u.rocketFlying){
   const gliding=!!keys.KeyE&&u.glideEnergy>0;if(u.parachute){u.parachute.visible=gliding;u.parachute.rotation.z=Math.sin(performance.now()*.0018)*.045;}if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-24*dt);else u.glideEnergy=Math.min(sandboxTuning?.glide??100,(u.glideEnergy??100)+10*dt);
-  const sandboxCeiling=ROCKET_ALTITUDE_LIMIT;\n  const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<sandboxCeiling;
+  const sandboxCeiling=ROCKET_ALTITUDE_LIMIT;
+  const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<sandboxCeiling;
   if(u.rocketFlame)u.rocketFlame.visible=thrust;
   if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-34*dt);u.rocketVelocity=Math.min(30,(u.rocketVelocity||0)+42*dt)}
   else {u.rocketVelocity=(u.rocketVelocity||0)-(gliding?1.8:24)*dt;if(gliding)u.rocketVelocity=Math.max(-5.5,u.rocketVelocity)}
