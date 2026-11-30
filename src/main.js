@@ -369,7 +369,7 @@ function nearest(p){
  return {distance:Math.sqrt(best),index:bestIndex,point:bestPoint}
 }
 // Rocket altitude is capped 50 units above the shared fall/death boundary.
-const ROCKET_DEATH_Y=-45,ROCKET_ALTITUDE_LIMIT=ROCKET_DEATH_Y+50;
+const ROCKET_DEATH_Y=-45,ROCKET_ALTITUDE_LIMIT=ROCKET_DEATH_Y+80;
 function place(c,lane=0){const p=points[0],t=points[1].clone().sub(p).normalize(),side=new THREE.Vector3(-t.z,0,t.x);c.position.copy(p).addScaledVector(side,lane);c.position.y=p.y-.06;c.userData.respawnY=c.position.y;c.rotation.y=Math.atan2(t.x,t.z);c.userData.heading=c.rotation.y;c.userData.speed=0;c.userData.falling=false;c.userData.rocketFlying=false;c.userData.rocketVelocity=0;c.rotation.x=0}
 function lobbyPosition(index=0){const p=points[0],t=points[1].clone().sub(p).setY(0).normalize(),side=new THREE.Vector3(-t.z,0,t.x);return p.clone().addScaledVector(side,75).addScaledVector(t,((index%8)-3.5)*5).setY(p.y+.08)}
 function moveToLobby(c,index=0){const p=lobbyPosition(index);c.position.copy(p);c.rotation.y=Math.atan2(points[1].x-points[0].x,points[1].z-points[0].z);c.userData.heading=c.rotation.y;c.userData.speed=0;c.userData.falling=false;c.userData.rocketFlying=false;c.userData.rocketVelocity=0}
