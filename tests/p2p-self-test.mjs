@@ -30,11 +30,15 @@ try{
   await page.waitForFunction(()=>typeof document.querySelector("#host")?.onclick==="function",{},{timeout:30000});
  }
  const room="RR-CI-"+Date.now().toString(36).toUpperCase();
+ await host.locator("#multiplayer").click();
+ await host.locator("#multiNormal").click();
  await host.locator("#hostId").fill(room);
  await host.locator("#host").click();
  if(!await host.locator("#hostStart").isDisabled())throw new Error("Host must not start with only one car.");
  await host.waitForFunction(code=>document.querySelector("#net").textContent.includes("Hosting · room "+code)||document.querySelector("#net").textContent.includes("Player connected"),room,{timeout:45000});
  console.log("HOST READY: "+room);
+ await join.locator("#multiplayer").click();
+ await join.locator("#multiNormal").click();
  await join.locator("#code").fill(room);
  await join.locator("#join").click();
  await join.waitForFunction(()=>document.querySelector("#net").textContent.includes("Connected · syncing race"),null,{timeout:90000});
