@@ -25,27 +25,28 @@ function showMultiplayerResults(rows){multiplayerFinished=true;multiplayerFinal=
 
 const GARAGE_KEY="random-rush-garage-v1";
 const CAR_TIERS=[
- {tier:1,name:"Tier 1",topSpeed:70,acceleration:30,handling:2.55,cost:1,upgrades:{engine:3,accel:3,handling:.18,dash:1,rocket:8,tires:.004,armor:.04}},
- {tier:2,name:"Tier 2",topSpeed:74,acceleration:32,handling:2.38,cost:1.12,upgrades:{engine:3.5,accel:3.5,handling:.17,dash:1,rocket:9,tires:.005,armor:.045}},
- {tier:3,name:"Tier 3",topSpeed:79,acceleration:34,handling:2.2,cost:1.25,upgrades:{engine:4,accel:4,handling:.16,dash:1,rocket:10,tires:.006,armor:.05}},
- {tier:4,name:"Tier 4",topSpeed:84,acceleration:36,handling:2.02,cost:1.4,upgrades:{engine:4.5,accel:4.5,handling:.15,dash:1,rocket:11,tires:.007,armor:.055}},
- {tier:5,name:"Tier 5",topSpeed:89,acceleration:38,handling:1.86,cost:1.58,upgrades:{engine:5,accel:5,handling:.14,dash:1,rocket:12,tires:.008,armor:.06}},
- {tier:6,name:"Tier 6",topSpeed:95,acceleration:41,handling:1.7,cost:1.8,upgrades:{engine:5.8,accel:5.5,handling:.13,dash:1,rocket:14,tires:.009,armor:.065}},
- {tier:7,name:"Tier 7",topSpeed:101,acceleration:44,handling:1.55,cost:2.05,upgrades:{engine:6.5,accel:6,handling:.12,dash:1,rocket:16,tires:.01,armor:.07}},
- {tier:8,name:"Tier 8",topSpeed:106,acceleration:46,handling:1.48,cost:2.2,upgrades:{engine:7,accel:6.5,handling:.115,dash:1,rocket:17,tires:.011,armor:.075}},
- {tier:9,name:"Tier 9",topSpeed:111,acceleration:49,handling:1.42,cost:2.35,upgrades:{engine:7.5,accel:7,handling:.11,dash:1,rocket:18,tires:.012,armor:.08}},
- {tier:10,name:"Tier 10",topSpeed:116,acceleration:52,handling:1.36,cost:2.5,upgrades:{engine:8,accel:7.5,handling:.105,dash:1,rocket:19,tires:.013,armor:.085}},
- {tier:11,name:"Tier 11",topSpeed:121,acceleration:55,handling:1.3,cost:2.7,upgrades:{engine:8.5,accel:8,handling:.10,dash:1,rocket:20,tires:.014,armor:.09}},
- {tier:12,name:"Tier 12",topSpeed:127,acceleration:58,handling:1.24,cost:2.9,upgrades:{engine:9,accel:8.5,handling:.095,dash:1,rocket:22,tires:.015,armor:.095}}
+ {tier:1,name:"Tier 1",topSpeed:70,acceleration:30,handling:2.55,cost:1,upgrades:{engine:3,accel:3,handling:.18,dash:1,dashCooldown:.2,rocket:8,tires:.004,armor:.04}},
+ {tier:2,name:"Tier 2",topSpeed:74,acceleration:32,handling:2.38,cost:1.12,upgrades:{engine:3.5,accel:3.5,handling:.17,dash:1,dashCooldown:.2,rocket:9,tires:.005,armor:.045}},
+ {tier:3,name:"Tier 3",topSpeed:79,acceleration:34,handling:2.2,cost:1.25,upgrades:{engine:4,accel:4,handling:.16,dash:1,dashCooldown:.2,rocket:10,tires:.006,armor:.05}},
+ {tier:4,name:"Tier 4",topSpeed:84,acceleration:36,handling:2.02,cost:1.4,upgrades:{engine:4.5,accel:4.5,handling:.15,dash:1,dashCooldown:.2,rocket:11,tires:.007,armor:.055}},
+ {tier:5,name:"Tier 5",topSpeed:89,acceleration:38,handling:1.86,cost:1.58,upgrades:{engine:5,accel:5,handling:.14,dash:1,dashCooldown:.2,rocket:12,tires:.008,armor:.06}},
+ {tier:6,name:"Tier 6",topSpeed:95,acceleration:41,handling:1.7,cost:1.8,upgrades:{engine:5.8,accel:5.5,handling:.13,dash:1,dashCooldown:.2,rocket:14,tires:.009,armor:.065}},
+ {tier:7,name:"Tier 7",topSpeed:101,acceleration:44,handling:1.55,cost:2.05,upgrades:{engine:6.5,accel:6,handling:.12,dash:1,dashCooldown:.2,rocket:16,tires:.01,armor:.07}},
+ {tier:8,name:"Tier 8",topSpeed:106,acceleration:46,handling:1.48,cost:2.2,upgrades:{engine:7,accel:6.5,handling:.115,dash:1,dashCooldown:.2,rocket:17,tires:.011,armor:.075}},
+ {tier:9,name:"Tier 9",topSpeed:111,acceleration:49,handling:1.42,cost:2.35,upgrades:{engine:7.5,accel:7,handling:.11,dash:1,dashCooldown:.2,rocket:18,tires:.012,armor:.08}},
+ {tier:10,name:"Tier 10",topSpeed:116,acceleration:52,handling:1.36,cost:2.5,upgrades:{engine:8,accel:7.5,handling:.105,dash:1,dashCooldown:.2,rocket:19,tires:.013,armor:.085}},
+ {tier:11,name:"Tier 11",topSpeed:121,acceleration:55,handling:1.3,cost:2.7,upgrades:{engine:8.5,accel:8,handling:.10,dash:1,dashCooldown:.2,rocket:20,tires:.014,armor:.09}},
+ {tier:12,name:"Tier 12",topSpeed:127,acceleration:58,handling:1.24,cost:2.9,upgrades:{engine:9,accel:8.5,handling:.095,dash:1,dashCooldown:.2,rocket:22,tires:.015,armor:.095}}
 ];
 for(let tier=13;tier<=50;tier++){
  const n=tier-12;
- CAR_TIERS.push({tier,name:"Tier "+tier,topSpeed:Math.round(127+n*2.15),acceleration:Math.round(58+n*1.12),handling:Math.max(.52,1.24-n*.018),cost:Number((2.9*Math.pow(1.075,n)).toFixed(3)),upgrades:{engine:Number((9+n*.32).toFixed(2)),accel:Number((8.5+n*.28).toFixed(2)),handling:Math.max(.035,.095-n*.0014),dash:1,rocket:22+n*1.8,tires:.015+n*.0009,armor:.095+n*.004}});
+ CAR_TIERS.push({tier,name:"Tier "+tier,topSpeed:Math.round(127+n*2.15),acceleration:Math.round(58+n*1.12),handling:Math.max(.52,1.24-n*.018),cost:Number((2.9*Math.pow(1.075,n)).toFixed(3)),upgrades:{engine:Number((9+n*.32).toFixed(2)),accel:Number((8.5+n*.28).toFixed(2)),handling:Math.max(.035,.095-n*.0014),dash:1,dashCooldown:.2,rocket:22+n*1.8,tires:.015+n*.0009,armor:.095+n*.004}});
 }const UPGRADE_TYPES=[
  {id:"engine",name:"Engine",desc:"Raises your maximum speed",base:120},
  {id:"accel",name:"Acceleration",desc:"Reach top speed faster",base:100},
  {id:"handling",name:"Handling",desc:"Turn more sharply",base:110},
  {id:"dash",name:"Dash",desc:"Adds one extra Q dash charge per level",base:140},
+ {id:"dashCooldown",name:"Dash Cooldown",desc:"Recharges dash charges faster",base:165},
  {id:"rocket",name:"Rocket Tank",desc:"More fuel for your one-use rocket boost",base:180},
  {id:"tires",name:"All-terrain Tires",desc:"Less slowdown on muddy patches",base:130},
  {id:"armor",name:"Reinforced Bumper",desc:"Reduce speed lost when hitting obstacles",base:150}
@@ -135,8 +136,8 @@ function renderGarage(){
  shop.innerHTML=CAR_TIERS.map(profile=>{const owned=garage.ownedTiers.includes(profile.tier),selected=garage.selectedTier===profile.tier,price=CAR_PRICES[profile.tier-1];return '<article class="car-shop-card '+(selected?'selected':'')+'">'+carPreviewSvg(profile.tier)+'<div class="car-shop-head"><b>'+profile.name+' Car</b><span>'+(owned?'OWNED':'LOCKED')+'</span></div><small>Speed '+profile.topSpeed+' · Accel '+profile.acceleration+' · Handling '+profile.handling.toFixed(2)+'</small><button data-car-tier="'+profile.tier+'" '+(selected?'disabled':'')+'>'+(selected?'SELECTED':owned?'SELECT':'BUY · '+price+' COINS')+'</button></article>'}).join("");
  shop.querySelectorAll("[data-car-tier]").forEach(button=>button.addEventListener("click",()=>{const tier=Number(button.dataset.carTier);if(garage.ownedTiers.includes(tier))selectCarTier(tier);else buyCarTier(tier)}));
  list.innerHTML=UPGRADE_TYPES.map(item=>{
-  const level=garage.levels[item.id],limit=upgradeLimit(),max=level>=limit,cost=upgradeCost(item),gain=carProfile().upgrades[item.id];
-  return '<div class="upgrade"><div class="upgrade-info"><b>'+item.name+'</b><small>'+item.desc+' · +'+gain+' per level</small><span>LEVEL '+level+' / '+limit+'</span></div><button data-upgrade="'+item.id+'" '+(max||garage.coins<cost?'disabled':'')+'>'+(max?'MAXED':'UPGRADE · '+cost)+'</button></div>';
+  const level=garage.levels[item.id],limit=upgradeLimit(),max=level>=limit,cost=upgradeCost(item),gain=carProfile().upgrades[item.id]||0,effect=item.id==="dashCooldown"?"−"+gain.toFixed(2)+"s cooldown / level":"+"+gain+" per level";
+  return '<div class="upgrade"><div class="upgrade-info"><b>'+item.name+'</b><small>'+item.desc+' · '+effect+'</small><span>LEVEL '+level+' / '+limit+'</span></div><button data-upgrade="'+item.id+'" '+(max||garage.coins<cost?'disabled':'')+'>'+(max?'MAXED':'UPGRADE · '+cost)+'</button></div>';
  }).join("");
  list.querySelectorAll("[data-upgrade]").forEach(button=>button.addEventListener("click",()=>{
   const item=UPGRADE_TYPES.find(x=>x.id===button.dataset.upgrade);if(!item)return;
@@ -145,7 +146,8 @@ function renderGarage(){
  }));
 }
 function rewardRace(){if(mode!=="solo")return;const reward=50;garage.coins+=reward;saveGarage();renderGarage()}
-function upgradeStat(id){return (garage.levels[id]||0)*carProfile().upgrades[id]}
+function upgradeStat(id){return (garage.levels[id]||0)*(carProfile().upgrades[id]||0)}
+function dashCooldownDuration(){return Math.max(.6,2.4-upgradeStat("dashCooldown"))}
 
 
 function rng(s){return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
@@ -420,8 +422,8 @@ function driveSandbox(dt){
  if(!car)return;
  const u=car.userData,forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight,steer=(left?1:0)-(right?1:0);
  u.dashMaxCharges=sandboxTuning?.dash??(1+upgradeStat("dash"));u.dashCharges=THREE.MathUtils.clamp(u.dashCharges??u.dashMaxCharges,0,u.dashMaxCharges);
- if(u.dashCharges<u.dashMaxCharges){u.dashCooldown=Math.max(0,(u.dashCooldown||0)-dt);if(u.dashCooldown<=0){u.dashCharges++;if(u.dashCharges<u.dashMaxCharges)u.dashCooldown=2.4}}
- if(keys.KeyQ&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed=Math.min(speedLimit(sandboxTuning?.speed??(carProfile().topSpeed+upgradeStat("engine")))+10,u.speed+34);u.dashCooldown=2.4;u.dashSmokeTimer=.6}
+ if(u.dashCharges<u.dashMaxCharges){u.dashCooldown=Math.max(0,(u.dashCooldown||0)-dt);if(u.dashCooldown<=0){u.dashCharges++;if(u.dashCharges<u.dashMaxCharges)u.dashCooldown=dashCooldownDuration()}}
+ if(keys.KeyQ&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed=Math.min(speedLimit(sandboxTuning?.speed??(carProfile().topSpeed+upgradeStat("engine")))+10,u.speed+34);u.dashCooldown=dashCooldownDuration();u.dashSmokeTimer=.6}
  u.dashWasDown=!!keys.KeyQ;
  const rocketDown=!!(keys.Rocket1||keys.Digit1||keys.Numpad1||keys["1"]||keys.Space);
  if(rocketDown&&u.rocketFuel>0&&!u.rocketFlying){u.rocketFlying=true;u.falling=true;u.rocketVelocity=Math.max(10,u.rocketVelocity||0)}
@@ -499,10 +501,10 @@ function drive(dt){
  u.obstacleCooldown=Math.max(0,(u.obstacleCooldown||0)-dt);
  u.padCooldown=Math.max(0,(u.padCooldown||0)-dt);
  u.dashMaxCharges=1+upgradeStat("dash");u.dashCharges=THREE.MathUtils.clamp(u.dashCharges??u.dashMaxCharges,0,u.dashMaxCharges);
- if(u.dashCharges<u.dashMaxCharges){u.dashCooldown=Math.max(0,(u.dashCooldown||0)-dt);if(u.dashCooldown<=0){u.dashCharges++;if(u.dashCharges<u.dashMaxCharges)u.dashCooldown=2.4;}}
+ if(u.dashCharges<u.dashMaxCharges){u.dashCooldown=Math.max(0,(u.dashCooldown||0)-dt);if(u.dashCooldown<=0){u.dashCharges++;if(u.dashCharges<u.dashMaxCharges)u.dashCooldown=dashCooldownDuration();}}
  else u.dashCooldown=0;
  const dashDown=!!keys.KeyQ;
- if(dashDown&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed=Math.min(speedLimit(carProfile().topSpeed+upgradeStat("engine")),u.speed+34);if(u.dashCharges<u.dashMaxCharges&&u.dashCooldown<=0)u.dashCooldown=2.4;u.dashSmokeTimer=.62;}
+ if(dashDown&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed=Math.min(speedLimit(carProfile().topSpeed+upgradeStat("engine")),u.speed+34);if(u.dashCharges<u.dashMaxCharges&&u.dashCooldown<=0)u.dashCooldown=dashCooldownDuration();u.dashSmokeTimer=.62;}
  u.dashWasDown=dashDown;
  u.glideEnergy=THREE.MathUtils.clamp(u.glideEnergy??100,0,100);
  if(u.dashSmokeTimer>0){u.dashSmokeTimer-=dt;smokeClock+=dt;if(smokeClock>.035){spawnDashSmoke();smokeClock=0}}
