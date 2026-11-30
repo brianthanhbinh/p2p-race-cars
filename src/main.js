@@ -440,7 +440,7 @@ function driveSandbox(dt){
  u.speed=THREE.MathUtils.clamp(u.speed,-12,speedLimit(sandboxTuning?.speed??(carProfile().topSpeed+upgradeStat("engine"))));
  car.position.x+=Math.sin(u.heading)*u.speed*dt;car.position.z+=Math.cos(u.heading)*u.speed*dt;car.rotation.y=u.heading;
  if(u.falling||u.rocketFlying){
-  const gliding=!!keys.KeyE&&u.glideEnergy>0;if(u.parachute){u.parachute.visible=gliding;u.parachute.rotation.z=Math.sin(performance.now()*.0018)*.045;}if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-glideDrainRate()*dt);else u.glideEnergy=Math.min(sandboxTuning?.glide??glideCapacity(),(u.glideEnergy??glideCapacity())+10*dt);
+  const gliding=!!keys.KeyE&&u.glideEnergy>0;if(u.parachute){u.parachute.visible=gliding;u.parachute.rotation.z=Math.sin(performance.now()*.0018)*.045;}if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-glideDrainRate()*dt);else if(!keys.KeyE)u.glideEnergy=Math.min(sandboxTuning?.glide??glideCapacity(),(u.glideEnergy??glideCapacity())+10*dt);
   const sandboxCeiling=ROCKET_ALTITUDE_LIMIT;
   const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<sandboxCeiling;
   if(u.rocketFlame)u.rocketFlame.visible=thrust;
@@ -532,7 +532,7 @@ function drive(dt){
   const gliding=!!keys.KeyE&&u.glideEnergy>0;
   if(u.parachute){u.parachute.visible=gliding;u.parachute.rotation.z=Math.sin(performance.now()*.0018)*.045;}
   if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-glideDrainRate()*dt);
-  else u.glideEnergy=Math.min(glideCapacity(),u.glideEnergy+10*dt);
+  else if(!keys.KeyE)u.glideEnergy=Math.min(glideCapacity(),u.glideEnergy+10*dt);
   const rocketCeiling=ROCKET_ALTITUDE_LIMIT;
   const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<rocketCeiling;
   if(u.rocketFlame){u.rocketFlame.visible=thrust;if(thrust){const pulse=.88+Math.sin(performance.now()*.035)*.12;u.rocketFlame.scale.set(pulse,.85+Math.sin(performance.now()*.05)*.22,pulse);}}
