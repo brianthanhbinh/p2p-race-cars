@@ -140,7 +140,7 @@ function renderGarage(){
  shop.innerHTML=CAR_TIERS.map(profile=>{const owned=garage.ownedTiers.includes(profile.tier),selected=garage.selectedTier===profile.tier,price=CAR_PRICES[profile.tier-1];return '<article class="car-shop-card '+(selected?'selected':'')+'">'+carPreviewSvg(profile.tier)+'<div class="car-shop-head"><b>'+profile.name+' Car</b><span>'+(owned?'OWNED':'LOCKED')+'</span></div><small>Speed '+profile.topSpeed+' · Accel '+profile.acceleration+' · Handling '+profile.handling.toFixed(2)+'</small><button data-car-tier="'+profile.tier+'" '+(selected?'disabled':'')+'>'+(selected?'SELECTED':owned?'SELECT':'BUY · '+price+' COINS')+'</button></article>'}).join("");
  shop.querySelectorAll("[data-car-tier]").forEach(button=>button.addEventListener("click",()=>{const tier=Number(button.dataset.carTier);if(garage.ownedTiers.includes(tier))selectCarTier(tier);else buyCarTier(tier)}));
  list.innerHTML=UPGRADE_TYPES.map(item=>{
-  const level=garage.levels[item.id],limit=upgradeLimit(),max=level>=limit,cost=upgradeCost(item),gain=carProfile().upgrades[item.id]||0,effect=item.id==="dashCooldown"?"−"+gain.toFixed(2)+"s cooldown / level":"+"+gain+" per level";
+  const level=garage.levels[item.id],limit=upgradeLimit(),max=level>=limit,cost=upgradeCost(item),gain=carProfile().upgrades[item.id]||0,effect=item.id==="dashCooldown"?"−"+gain.toFixed(2)+"s cooldown / level":item.id==="glideEfficiency"||item.id==="rocketEfficiency"?"−"+Math.round(gain*100)+"% drain / level":item.id==="glide"?"+"+gain+" energy / level":item.id==="dashPower"?"+"+gain+" dash speed / level":"+"+gain+" per level";
   return '<div class="upgrade"><div class="upgrade-info"><b>'+item.name+'</b><small>'+item.desc+' · '+effect+'</small><span>LEVEL '+level+' / '+limit+'</span></div><button data-upgrade="'+item.id+'" '+(max||garage.coins<cost?'disabled':'')+'>'+(max?'MAXED':'UPGRADE · '+cost)+'</button></div>';
  }).join("");
  list.querySelectorAll("[data-upgrade]").forEach(button=>button.addEventListener("click",()=>{
@@ -512,7 +512,7 @@ function drive(dt){
  if(u.dashCharges<u.dashMaxCharges){u.dashCooldown=Math.max(0,(u.dashCooldown||0)-dt);if(u.dashCooldown<=0){u.dashCharges++;if(u.dashCharges<u.dashMaxCharges)u.dashCooldown=dashCooldownDuration();}}
  else u.dashCooldown=0;
  const dashDown=!!keys.KeyQ;
- if(dashDown&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed=Math.min(speedLimit(carProfile().topSpeed+upgradeStat("engine")),u.speed+34);if(u.dashCharges<u.dashMaxCharges&&u.dashCooldown<=0)u.dashCooldown=dashCooldownDuration();u.dashSmokeTimer=.62;}
+ if(dashDown&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed=Math.min(speedLimit(carProfile().topSpeed+upgradeStat("engine")),u.speed+34+upgradeStat("dashPower"));if(u.dashCharges<u.dashMaxCharges&&u.dashCooldown<=0)u.dashCooldown=dashCooldownDuration();u.dashSmokeTimer=.62;}
  u.dashWasDown=dashDown;
  u.glideEnergy=THREE.MathUtils.clamp(u.glideEnergy??100,0,100);
  if(u.dashSmokeTimer>0){u.dashSmokeTimer-=dt;smokeClock+=dt;if(smokeClock>.035){spawnDashSmoke();smokeClock=0}}
