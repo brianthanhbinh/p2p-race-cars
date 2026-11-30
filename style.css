@@ -121,3 +121,5 @@
 .setting-option b{font-size:14px;color:#f2f7ff}
 .setting-option small{font-size:11px;line-height:1.45;color:#a9bfd2;max-width:330px}
 .setting-option input{width:22px;height:22px;flex:0 0 auto;accent-color:#43d7a0}
+
+#windIndicator{position:fixed;right:22px;top:62px;z-index:5;display:flex;align-items:center;gap:9px;padding:8px 11px;border:1px solid #ffffff55;border-radius:9px;background:#10283cdd;color:#d8eaf4;font-size:10px;letter-spacing:1.3px;box-shadow:0 4px 16px #10283c44;pointer-events:none}#windIndicator b{color:#ffdc63;font-size:12px;font-variant-numeric:tabular-nums;letter-spacing:.5px}@media(max-width:500px){#windIndicator{top:88px;right:10px;padding:6px 8px;font-size:9px}#windIndicator b{font-size:10px}}
