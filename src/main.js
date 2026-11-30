@@ -14,6 +14,9 @@ const N=900,W=30;
 let hazards=[],speedPads=[],mudPatches=[],fenceSegments=[];
 let smokeParticles=[],smokeClock=0;
 
+const AUTO_STEER_KEY="rr_auto_steering";
+let autoSteering=false;
+try{autoSteering=localStorage.getItem(AUTO_STEER_KEY)==="true"}catch{}
 const LEADERBOARD_KEY="random-rush-leaderboard-v1";
 function loadLeaderboard(){try{return JSON.parse(localStorage.getItem(LEADERBOARD_KEY)||"[]").filter(x=>x&&Number.isFinite(x.time)&&typeof x.name==="string").sort((a,b)=>a.time-b.time).slice(0,10)}catch{return []}}
 function renderLeaderboard(){const body=$("leaderboardRows");if(!body)return;const rows=loadLeaderboard();body.innerHTML=rows.length?rows.map((r,i)=>"<tr><td>"+(i+1)+"</td><td>"+r.name.replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))+"</td><td>"+r.time.toFixed(1)+"s</td></tr>").join(""):'<tr><td colspan="3">No finishes yet</td></tr>'}
@@ -426,6 +429,13 @@ function startSandbox(){
  showTouchControls(true);mode="sandbox";roomPhase="sandbox";car=makeCar($("name").value.trim()||"Racer",0xffbd32,garage.selectedTier-1);
  setSandboxTuning();resetSandbox();$("sandboxPanel").hidden=false;$("menu").hidden=true;$("result").hidden=true;$("lobbyPanel").hidden=true;$("chatPanel").hidden=true;$("leaveSession").hidden=false;$("raceBoard").hidden=true;$("roomCode").hidden=true;$("net").textContent="Sandbox · Offline";
 }
+function autoSteerValue(position,heading){
+  const current=nearest(position),target=points[Math.min(N-1,current.index+6)];
+  if(!target)return 0;
+  const desired=Math.atan2(target.x-position.x,target.z-position.z);
+  const diff=Math.atan2(Math.sin(desired-heading),Math.cos(desired-heading));
+  return THREE.MathUtils.clamp(diff*1.65,-1,1);
+}
 function driveSandbox(dt){
  if(!car)return;
  const u=car.userData,forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight,steer=(left?1:0)-(right?1:0);
@@ -505,7 +515,7 @@ function drive(dt){
  if(mode!=="solo"&&(roomPhase!=="racing"||car.userData.raceFinished)){driveLobby(dt);return;}
  if(mode!=="solo"&&car.userData.raceFinished)return;
  const u=car.userData,forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight;
- const n=nearest(car.position),steer=(left?1:0)-(right?1:0);
+ const n=nearest(car.position),manualSteer=(left?1:0)-(right?1:0),steer=manualSteer|| (autoSteering?autoSteerValue(car.position,u.heading):0);
  u.obstacleCooldown=Math.max(0,(u.obstacleCooldown||0)-dt);
  u.padCooldown=Math.max(0,(u.padCooldown||0)-dt);
  u.dashMaxCharges=1+upgradeStat("dash");u.dashCharges=THREE.MathUtils.clamp(u.dashCharges??u.dashMaxCharges,0,u.dashMaxCharges);
@@ -795,6 +805,7 @@ document.querySelectorAll("[data-menu-tab]").forEach(button=>button.classList.to
  document.querySelectorAll(".menu-tab-content").forEach(panel=>{const active=panel.id==="menuTab"+tab[0].toUpperCase()+tab.slice(1);panel.hidden=!active;panel.classList.toggle("active",active)});
 }
 renderLeaderboard();renderGarage();
+ const autoSteerToggle=$("autoSteering");if(autoSteerToggle){autoSteerToggle.checked=autoSteering;autoSteerToggle.addEventListener("change",()=>{autoSteering=autoSteerToggle.checked;try{localStorage.setItem(AUTO_STEER_KEY,String(autoSteering))}catch{}})}
 let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.04);last=now;if(car&&["solo","network","host","sandbox"].includes(mode)){if(mode==="solo"||roomPhase==="racing")raceClock+=dt;drive(dt);if(car.position.y>ROCKET_ALTITUDE_LIMIT){car.position.y=ROCKET_ALTITUDE_LIMIT;car.userData.rocketVelocity=Math.min(0,car.userData.rocketVelocity||0);car.userData.rocketFlying=false;if(car.userData.rocketFlame)car.userData.rocketFlame.visible=false;}if(mode==="solo"){aiDrive(dt);resolveCarCollisions()}if(mode==="network"){netClock+=dt;if(netClock>.05){sendToHost();netClock=0}}if(mode==="host"){netClock+=dt;if(netClock>.05){updateMultiplayerRace();resolveCarCollisions();broadcast();netClock=0}}follow(dt)}updateSmoke(dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
 document.querySelectorAll("[data-menu-tab]").forEach(button=>button.addEventListener("click",()=>setMenuTab(button.dataset.menuTab)));setMenuTab("race");
 $("solo").onclick=startSolo;$("sandbox").onclick=startSandbox;$("host").onclick=hostGame;$("join").onclick=joinGame;$("again").onclick=()=>{if(mode==="host")startMultiplayerRace();else startSolo()};$("hostStart").onclick=startMultiplayerRace;$("spectateNext").onclick=()=>{spectatorIndex++};$("chatSend").onclick=sendChat;$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendChat()}});$("leaveSession").onclick=leaveSession;
