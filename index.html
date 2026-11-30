@@ -6,7 +6,7 @@
 <nav class="menu-tabs" aria-label="Main menu">
 <button class="menu-tab active" data-menu-tab="race">RACE</button>
 <button class="menu-tab" data-menu-tab="shop">CAR SHOP</button>
-<button class="menu-tab" data-menu-tab="upgrades">UPGRADES</button>
+<button class="menu-tab" data-menu-tab="upgrades">UPGRADES</button><button class="menu-tab" data-menu-tab="settings">SETTINGS</button>
 </nav>
 <div class="menu-tab-content active" id="menuTabRace">
 <label>Driver name<input id="name" maxlength="14" value="Racer"></label>
@@ -28,6 +28,7 @@
 <p id="upgradeCarName" class="car-stats"></p><div id="upgradeList"></div>
 <p class="garage-note">Upgrades are saved separately for each car on this device.</p>
 </div>
+<div class="menu-tab-content" id="menuTabSettings" hidden><div class="shop-heading"><h3>DRIVING SETTINGS</h3></div><label class="setting-option"><span><b>Auto steering</b><small>Automatically follows the track during races. Manual steering still overrides it.</small></span><input id="autoSteering" type="checkbox"></label><p class="garage-note">Your setting is saved on this device.</p></div>
 </section>
 <section id="chatPanel" class="chat-panel" hidden><div id="chatMessages" class="chat-messages"></div><div class="chat-compose"><input id="chatInput" maxlength="180" placeholder="Message the room…"><button id="chatSend">Send</button></div></section><button id="leaveSession" class="leave-session" hidden>Leave session</button><aside id="sandboxPanel" hidden>
  <div class="sandbox-head"><b>TEST ATTRIBUTES</b><button id="sandboxResetStats" type="button">Reset</button></div>
