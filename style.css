@@ -68,3 +68,49 @@
 #menu [hidden]{display:none!important}
 #menu button,#menu input{position:relative;z-index:1;touch-action:manipulation;cursor:pointer}
 #game,#game canvas{pointer-events:none!important}
+
+/* Mobile touch driving */
+.touch-controls{position:fixed;inset:auto 0 max(14px,env(safe-area-inset-bottom)) 0;z-index:15;display:flex;align-items:flex-end;justify-content:space-between;padding:0 14px;gap:10px;pointer-events:none;user-select:none;-webkit-user-select:none}
+.touch-controls[hidden]{display:none!important}
+.touch-controls button{pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;display:grid;place-items:center;min-width:54px;min-height:54px;padding:8px;border:1px solid #ffffff80;border-radius:16px;background:#10283cbb;color:#fff;font-size:17px;font-weight:900;box-shadow:0 4px 14px #06152266;backdrop-filter:blur(5px)}
+.touch-controls button.pressed{background:#ffcf38;color:#172333;transform:scale(.94)}
+.touch-steer,.touch-drive,.touch-actions{display:flex;align-items:flex-end;gap:8px}
+.touch-steer button,.touch-drive button{width:58px;height:58px;border-radius:50%;font-size:22px}
+.touch-actions{flex-direction:column;align-items:stretch;gap:6px}
+.touch-actions button{min-width:78px;min-height:42px;border-radius:12px;font-size:10px;letter-spacing:.5px}
+@media(pointer:coarse),(max-width:700px){
+ html,body{overscroll-behavior:none;touch-action:pan-x pan-y}
+ header{padding:10px 12px}
+ .logo{font-size:12px;letter-spacing:2px}
+ .hud{margin-top:5px;gap:5px}
+ .hud strong{font-size:25px}
+ .hud span{font-size:9px;margin-left:4px;padding:4px 6px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #net{right:10px;top:10px;padding:6px 8px;font-size:10px;max-width:45vw;overflow-wrap:anywhere}
+ #abilityBars{top:94px;left:10px;width:130px;gap:6px}
+ .ability-label{font-size:8px;letter-spacing:.6px}
+ .bar{height:7px}
+ #speedControl{top:196px;left:10px;width:132px;padding:7px 8px}
+ #speedControl label{font-size:8px}
+ #roomCode{top:10px;right:10px;max-width:46vw;font-size:10px}
+ .race-board{top:142px;right:8px;width:142px;padding:7px}
+ .race-board h3{font-size:9px}
+ .race-board li{font-size:9px;padding:3px 1px}
+ .panel{max-height:calc(100dvh - 20px);max-height:calc(100vh - 20px);overflow-y:auto;overscroll-behavior:contain;padding:16px}
+ .menu-panel{width:calc(100vw - 16px);max-width:560px}
+ .panel h1{font-size:24px}
+ .menu-tabs{position:sticky;top:-16px;z-index:2;background:#091827}
+ input,button{font-size:16px}
+ .buttons{flex-wrap:wrap}
+ .buttons button{flex:1 1 42%;min-height:44px}
+ .car-shop{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .car-preview,.car-preview-3d{height:82px}
+ .car-shop-card{padding:7px}
+ .lobby-panel{left:8px;bottom:100px;width:min(250px,calc(100vw - 16px));padding:9px 11px}
+ .lobby-panel p{font-size:10px}
+ .chat-panel{right:8px;bottom:100px;width:min(260px,calc(100vw - 16px))}
+ .chat-messages{height:90px}
+ #sandboxPanel{bottom:100px;right:8px;max-height:36vh}
+ .leave-session{top:auto;bottom:90px;left:50%;font-size:10px}
+ .touch-controls{display:flex}
+}
+@media(min-width:701px) and (pointer:fine){.touch-controls{display:none!important}}
