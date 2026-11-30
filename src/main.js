@@ -445,7 +445,7 @@ function driveSandbox(dt){
   const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<sandboxCeiling;
   if(u.rocketFlame)u.rocketFlame.visible=thrust;
   if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-rocketBurnRate()*dt);u.rocketVelocity=Math.min(30,(u.rocketVelocity||0)+42*dt)}
-  else {u.rocketVelocity=(u.rocketVelocity||0)-(gliding?1.8:24)*dt;if(gliding)u.rocketVelocity=Math.max(-5.5,u.rocketVelocity)}
+  else {u.rocketVelocity=(u.rocketVelocity||0)-(gliding?1.8:24)*dt;if(gliding)u.rocketVelocity=Math.max(-5,u.rocketVelocity)}
   car.position.y+=u.rocketVelocity*dt;
   if(car.position.y>sandboxCeiling){car.position.y=sandboxCeiling;u.rocketVelocity=Math.min(0,u.rocketVelocity);u.rocketFlying=false;}
   if(car.position.y<=0){car.position.y=0;u.rocketVelocity=0;u.falling=false;u.rocketFlying=false;u.rocketFuel=sandboxTuning?.fuel??(37+upgradeStat("rocket"));if(u.rocketFlame)u.rocketFlame.visible=false}
@@ -538,7 +538,7 @@ function drive(dt){
   if(u.rocketFlame){u.rocketFlame.visible=thrust;if(thrust){const pulse=.88+Math.sin(performance.now()*.035)*.12;u.rocketFlame.scale.set(pulse,.85+Math.sin(performance.now()*.05)*.22,pulse);}}
   if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-rocketBurnRate()*dt);u.rocketFlying=true;u.rocketVelocity=Math.min(21+upgradeStat("rocket")*.08,(u.rocketVelocity||0)+(42+upgradeStat("rocket")*.35)*dt);}
   else u.rocketVelocity=(u.rocketVelocity||0)-(gliding?1.8:24)*dt;
-  if(gliding&&!thrust){u.speed*=Math.pow(.999,dt*60);u.rocketVelocity=Math.max(u.rocketVelocity,-5.5);}
+  if(gliding&&!thrust){u.speed*=Math.pow(.999,dt*60);u.rocketVelocity=Math.max(u.rocketVelocity,-5);}
   if(!thrust&&!gliding)u.rocketVelocity=Math.max(u.rocketVelocity,-32);
   const previousY=car.position.y;
   car.position.y+=u.rocketVelocity*dt;
