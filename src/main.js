@@ -531,12 +531,12 @@ function drive(dt){
   car.rotation.y=u.heading;
   const gliding=!!keys.KeyE&&u.glideEnergy>0;
   if(u.parachute){u.parachute.visible=gliding;u.parachute.rotation.z=Math.sin(performance.now()*.0018)*.045;}
-  if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-24*dt);
+  if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-glideDrainRate()*dt);
   else u.glideEnergy=Math.min(glideCapacity(),u.glideEnergy+10*dt);
   const rocketCeiling=ROCKET_ALTITUDE_LIMIT;
   const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<rocketCeiling;
   if(u.rocketFlame){u.rocketFlame.visible=thrust;if(thrust){const pulse=.88+Math.sin(performance.now()*.035)*.12;u.rocketFlame.scale.set(pulse,.85+Math.sin(performance.now()*.05)*.22,pulse);}}
-  if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-34*dt);u.rocketFlying=true;u.rocketVelocity=Math.min(21+upgradeStat("rocket")*.08,(u.rocketVelocity||0)+(42+upgradeStat("rocket")*.35)*dt);}
+  if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-rocketBurnRate()*dt);u.rocketFlying=true;u.rocketVelocity=Math.min(21+upgradeStat("rocket")*.08,(u.rocketVelocity||0)+(42+upgradeStat("rocket")*.35)*dt);}
   else u.rocketVelocity=(u.rocketVelocity||0)-(gliding?1.8:24)*dt;
   if(gliding&&!thrust){u.speed*=Math.pow(.999,dt*60);u.rocketVelocity=Math.max(u.rocketVelocity,-5.5);}
   if(!thrust&&!gliding)u.rocketVelocity=Math.max(u.rocketVelocity,-32);
