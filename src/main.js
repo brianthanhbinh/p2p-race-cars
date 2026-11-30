@@ -25,22 +25,22 @@ function showMultiplayerResults(rows){multiplayerFinished=true;multiplayerFinal=
 
 const GARAGE_KEY="random-rush-garage-v1";
 const CAR_TIERS=[
- {tier:1,name:"Tier 1",topSpeed:70,acceleration:30,handling:2.55,cost:1,upgrades:{engine:3,accel:3,handling:.18,dash:1,dashCooldown:.2,rocket:8,tires:.004,armor:.04}},
- {tier:2,name:"Tier 2",topSpeed:74,acceleration:32,handling:2.38,cost:1.12,upgrades:{engine:3.5,accel:3.5,handling:.17,dash:1,dashCooldown:.2,rocket:9,tires:.005,armor:.045}},
- {tier:3,name:"Tier 3",topSpeed:79,acceleration:34,handling:2.2,cost:1.25,upgrades:{engine:4,accel:4,handling:.16,dash:1,dashCooldown:.2,rocket:10,tires:.006,armor:.05}},
- {tier:4,name:"Tier 4",topSpeed:84,acceleration:36,handling:2.02,cost:1.4,upgrades:{engine:4.5,accel:4.5,handling:.15,dash:1,dashCooldown:.2,rocket:11,tires:.007,armor:.055}},
- {tier:5,name:"Tier 5",topSpeed:89,acceleration:38,handling:1.86,cost:1.58,upgrades:{engine:5,accel:5,handling:.14,dash:1,dashCooldown:.2,rocket:12,tires:.008,armor:.06}},
- {tier:6,name:"Tier 6",topSpeed:95,acceleration:41,handling:1.7,cost:1.8,upgrades:{engine:5.8,accel:5.5,handling:.13,dash:1,dashCooldown:.2,rocket:14,tires:.009,armor:.065}},
- {tier:7,name:"Tier 7",topSpeed:101,acceleration:44,handling:1.55,cost:2.05,upgrades:{engine:6.5,accel:6,handling:.12,dash:1,dashCooldown:.2,rocket:16,tires:.01,armor:.07}},
- {tier:8,name:"Tier 8",topSpeed:106,acceleration:46,handling:1.48,cost:2.2,upgrades:{engine:7,accel:6.5,handling:.115,dash:1,dashCooldown:.2,rocket:17,tires:.011,armor:.075}},
- {tier:9,name:"Tier 9",topSpeed:111,acceleration:49,handling:1.42,cost:2.35,upgrades:{engine:7.5,accel:7,handling:.11,dash:1,dashCooldown:.2,rocket:18,tires:.012,armor:.08}},
- {tier:10,name:"Tier 10",topSpeed:116,acceleration:52,handling:1.36,cost:2.5,upgrades:{engine:8,accel:7.5,handling:.105,dash:1,dashCooldown:.2,rocket:19,tires:.013,armor:.085}},
- {tier:11,name:"Tier 11",topSpeed:121,acceleration:55,handling:1.3,cost:2.7,upgrades:{engine:8.5,accel:8,handling:.10,dash:1,dashCooldown:.2,rocket:20,tires:.014,armor:.09}},
- {tier:12,name:"Tier 12",topSpeed:127,acceleration:58,handling:1.24,cost:2.9,upgrades:{engine:9,accel:8.5,handling:.095,dash:1,dashCooldown:.2,rocket:22,tires:.015,armor:.095}}
+ {tier:1,name:"Tier 1",topSpeed:70,acceleration:30,handling:2.55,cost:1,upgrades:{engine:3,accel:3,handling:.18,dash:1,dashCooldown:.2,dashPower:4,glide:12,glideEfficiency:.15,rocketEfficiency:.06,rocket:8,tires:.004,armor:.04}},
+ {tier:2,name:"Tier 2",topSpeed:74,acceleration:32,handling:2.38,cost:1.12,upgrades:{engine:3.5,accel:3.5,handling:.17,dash:1,dashCooldown:.2,dashPower:4.5,glide:13,glideEfficiency:.16,rocketEfficiency:.065,rocket:9,tires:.005,armor:.045}},
+ {tier:3,name:"Tier 3",topSpeed:79,acceleration:34,handling:2.2,cost:1.25,upgrades:{engine:4,accel:4,handling:.16,dash:1,dashCooldown:.2,dashPower:5,glide:14,glideEfficiency:.17,rocketEfficiency:.07,rocket:10,tires:.006,armor:.05}},
+ {tier:4,name:"Tier 4",topSpeed:84,acceleration:36,handling:2.02,cost:1.4,upgrades:{engine:4.5,accel:4.5,handling:.15,dash:1,dashCooldown:.2,dashPower:5.5,glide:15,glideEfficiency:.18,rocketEfficiency:.075,rocket:11,tires:.007,armor:.055}},
+ {tier:5,name:"Tier 5",topSpeed:89,acceleration:38,handling:1.86,cost:1.58,upgrades:{engine:5,accel:5,handling:.14,dash:1,dashCooldown:.2,dashPower:6,glide:16,glideEfficiency:.19,rocketEfficiency:.08,rocket:12,tires:.008,armor:.06}},
+ {tier:6,name:"Tier 6",topSpeed:95,acceleration:41,handling:1.7,cost:1.8,upgrades:{engine:5.8,accel:5.5,handling:.13,dash:1,dashCooldown:.2,dashPower:6.5,glide:17,glideEfficiency:.2,rocketEfficiency:.085,rocket:14,tires:.009,armor:.065}},
+ {tier:7,name:"Tier 7",topSpeed:101,acceleration:44,handling:1.55,cost:2.05,upgrades:{engine:6.5,accel:6,handling:.12,dash:1,dashCooldown:.2,dashPower:7,glide:18,glideEfficiency:.21,rocketEfficiency:.09,rocket:16,tires:.01,armor:.07}},
+ {tier:8,name:"Tier 8",topSpeed:106,acceleration:46,handling:1.48,cost:2.2,upgrades:{engine:7,accel:6.5,handling:.115,dash:1,dashCooldown:.2,dashPower:7.5,glide:19,glideEfficiency:.22,rocketEfficiency:.095,rocket:17,tires:.011,armor:.075}},
+ {tier:9,name:"Tier 9",topSpeed:111,acceleration:49,handling:1.42,cost:2.35,upgrades:{engine:7.5,accel:7,handling:.11,dash:1,dashCooldown:.2,dashPower:8,glide:20,glideEfficiency:.23,rocketEfficiency:.1,rocket:18,tires:.012,armor:.08}},
+ {tier:10,name:"Tier 10",topSpeed:116,acceleration:52,handling:1.36,cost:2.5,upgrades:{engine:8,accel:7.5,handling:.105,dash:1,dashCooldown:.2,dashPower:8.5,glide:21,glideEfficiency:.24,rocketEfficiency:.105,rocket:19,tires:.013,armor:.085}},
+ {tier:11,name:"Tier 11",topSpeed:121,acceleration:55,handling:1.3,cost:2.7,upgrades:{engine:8.5,accel:8,handling:.10,dash:1,dashCooldown:.2,dashPower:9,glide:22,glideEfficiency:.25,rocketEfficiency:.11,rocket:20,tires:.014,armor:.09}},
+ {tier:12,name:"Tier 12",topSpeed:127,acceleration:58,handling:1.24,cost:2.9,upgrades:{engine:9,accel:8.5,handling:.095,dash:1,dashCooldown:.2,dashPower:9.5,glide:23,glideEfficiency:.26,rocketEfficiency:.115,rocket:22,tires:.015,armor:.095}}
 ];
 for(let tier=13;tier<=50;tier++){
  const n=tier-12;
- CAR_TIERS.push({tier,name:"Tier "+tier,topSpeed:Math.round(127+n*2.15),acceleration:Math.round(58+n*1.12),handling:Math.max(.52,1.24-n*.018),cost:Number((2.9*Math.pow(1.075,n)).toFixed(3)),upgrades:{engine:Number((9+n*.32).toFixed(2)),accel:Number((8.5+n*.28).toFixed(2)),handling:Math.max(.035,.095-n*.0014),dash:1,dashCooldown:.2,rocket:22+n*1.8,tires:.015+n*.0009,armor:.095+n*.004}});
+ CAR_TIERS.push({tier,name:"Tier "+tier,topSpeed:Math.round(127+n*2.15),acceleration:Math.round(58+n*1.12),handling:Math.max(.52,1.24-n*.018),cost:Number((2.9*Math.pow(1.075,n)).toFixed(3)),upgrades:{engine:Number((9+n*.32).toFixed(2)),accel:Number((8.5+n*.28).toFixed(2)),handling:Math.max(.035,.095-n*.0014),dash:1,dashCooldown:.2,dashPower:9.5+n*.18,glide:23+n*.5,glideEfficiency:.26+n*.002,rocketEfficiency:.115+n*.001,rocket:22+n*1.8,tires:.015+n*.0009,armor:.095+n*.004}});
 }const UPGRADE_TYPES=[
  {id:"engine",name:"Engine",desc:"Raises your maximum speed",base:120},
  {id:"accel",name:"Acceleration",desc:"Reach top speed faster",base:100},
@@ -48,6 +48,10 @@ for(let tier=13;tier<=50;tier++){
  {id:"dash",name:"Dash",desc:"Adds one extra Q dash charge per level",base:140},
  {id:"dashCooldown",name:"Dash Cooldown",desc:"Recharges dash charges faster",base:165},
  {id:"rocket",name:"Rocket Tank",desc:"More fuel for your one-use rocket boost",base:180},
+ {id:"rocketEfficiency",name:"Rocket Efficiency",desc:"Rocket burns less fuel while thrusting",base:210},
+ {id:"glide",name:"Glide Capacity",desc:"Carry more energy for parachute gliding",base:145},
+ {id:"glideEfficiency",name:"Glide Efficiency",desc:"Gliding drains less energy",base:175},
+ {id:"dashPower",name:"Dash Power",desc:"Get a stronger speed burst from each dash",base:190},
  {id:"tires",name:"All-terrain Tires",desc:"Less slowdown on muddy patches",base:130},
  {id:"armor",name:"Reinforced Bumper",desc:"Reduce speed lost when hitting obstacles",base:150}
 ];
@@ -147,6 +151,7 @@ function renderGarage(){
 }
 function rewardRace(){if(mode!=="solo")return;const reward=50;garage.coins+=reward;saveGarage();renderGarage()}
 function upgradeStat(id){return (garage.levels[id]||0)*(carProfile().upgrades[id]||0)}
+
 function dashCooldownDuration(){return Math.max(.6,2.4-upgradeStat("dashCooldown"))}
 
 
@@ -380,12 +385,15 @@ function driveLobby(dt){if(!car)return;const u=car.userData,forward=keys.KeyW||k
 function resolveCarCollisions(){if(!["host","solo"].includes(mode))return;const players=[{mesh:car},...Array.from(remotes.values()).filter(r=>mode==="solo"||!r.ai).map(r=>({mesh:r.mesh,remote:r}))];for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){const a=players[i],b=players[j],pa=a.mesh.position,pb=b.mesh.position;if(Math.abs(pa.y-pb.y)>2.5)continue;let dx=pb.x-pa.x,dz=pb.z-pa.z,dist=Math.hypot(dx,dz),min=3.5;if(dist>=min)continue;if(dist<.001){dx=1;dz=0;dist=1}const push=(min-dist)*.52,nx=dx/dist,nz=dz/dist;pa.x-=nx*push;pa.z-=nz*push;pb.x+=nx*push;pb.z+=nz*push;if(a.remote)a.remote.mesh.userData.speed=(a.remote.mesh.userData.speed||0)*.72;else car.userData.speed*=.72;if(b.remote)b.remote.mesh.userData.speed=(b.remote.mesh.userData.speed||0)*.72;else car.userData.speed*=.72}if(mode==="host"){if(roomPhase!=="racing"||car.userData.raceFinished)clampLobbyPosition(car.position);for(const r of remotes.values())if(!r.ai&&(r.waiting||r.finished||roomPhase!=="racing"))clampLobbyPosition(r.mesh.position)}}
 function ensureLobby(){if(lobbyWorld)scene.remove(lobbyWorld);const p=lobbyPosition(0),g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:0x347b88,roughness:.85}),deck=new THREE.Mesh(new THREE.BoxGeometry(90,.8,90),mat);deck.position.set(p.x,p.y-.45,p.z);deck.receiveShadow=true;g.add(deck);const railMat=new THREE.MeshStandardMaterial({color:0xe7f2f4});for(const [x,z,w,d] of [[-45,0,.6,90],[45,0,.6,90],[0,-45,90,.6],[0,45,90,.6]]){const rail=new THREE.Mesh(new THREE.BoxGeometry(w,1.2,d),railMat);rail.position.set(p.x+x,p.y+.2,p.z+z);g.add(rail)}scene.add(g);lobbyWorld=g;return g}
 let lobbyWorld=null;
-function resetAbilities(c){const u=c.userData;u.glideEnergy=100;u.rocketFuel=37+upgradeStat("rocket");u.rocketVelocity=0;u.rocketFlying=false;u.falling=false;u.dashMaxCharges=1+upgradeStat("dash");u.dashCharges=u.dashMaxCharges;u.dashCooldown=0;u.obstacleCooldown=0;u.padCooldown=0}
+function glideCapacity(){return 100+upgradeStat("glide")}
+function glideDrainRate(){return 24/(1+upgradeStat("glideEfficiency"))}
+function rocketBurnRate(){return 34*Math.max(.55,1-upgradeStat("rocketEfficiency"))}
+function resetAbilities(c){const u=c.userData;u.glideEnergy=glideCapacity();u.rocketFuel=37+upgradeStat("rocket");u.rocketVelocity=0;u.rocketFlying=false;u.falling=false;u.dashMaxCharges=1+upgradeStat("dash");u.dashCharges=u.dashMaxCharges;u.dashCooldown=0;u.obstacleCooldown=0;u.padCooldown=0}
 let sandboxWorld=null;
 let sandboxTuning=null;
 let speedLimitPercent=100;
 function speedLimit(base){return Math.max(0,base*speedLimitPercent/100)}
-const SANDBOX_DEFAULTS=()=>({speed:carProfile().topSpeed+upgradeStat("engine"),accel:carProfile().acceleration+upgradeStat("accel"),handling:carProfile().handling+upgradeStat("handling"),dash:1+upgradeStat("dash"),fuel:37+upgradeStat("rocket"),glide:100});
+const SANDBOX_DEFAULTS=()=>({speed:carProfile().topSpeed+upgradeStat("engine"),accel:carProfile().acceleration+upgradeStat("accel"),handling:carProfile().handling+upgradeStat("handling"),dash:1+upgradeStat("dash"),fuel:37+upgradeStat("rocket"),glide:glideCapacity()});
 function setSandboxTuning(values=SANDBOX_DEFAULTS()){
  sandboxTuning={...values};
  const fields=[["speed","sbSpeed"],["accel","sbAccel"],["handling","sbHandling"],["dash","sbDash"],["fuel","sbFuel"],["glide","sbGlide"]];
@@ -423,7 +431,7 @@ function driveSandbox(dt){
  const u=car.userData,forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight,steer=(left?1:0)-(right?1:0);
  u.dashMaxCharges=sandboxTuning?.dash??(1+upgradeStat("dash"));u.dashCharges=THREE.MathUtils.clamp(u.dashCharges??u.dashMaxCharges,0,u.dashMaxCharges);
  if(u.dashCharges<u.dashMaxCharges){u.dashCooldown=Math.max(0,(u.dashCooldown||0)-dt);if(u.dashCooldown<=0){u.dashCharges++;if(u.dashCharges<u.dashMaxCharges)u.dashCooldown=dashCooldownDuration()}}
- if(keys.KeyQ&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed=Math.min(speedLimit(sandboxTuning?.speed??(carProfile().topSpeed+upgradeStat("engine")))+10,u.speed+34);u.dashCooldown=dashCooldownDuration();u.dashSmokeTimer=.6}
+ if(keys.KeyQ&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed=Math.min(speedLimit(sandboxTuning?.speed??(carProfile().topSpeed+upgradeStat("engine")))+10,u.speed+34+upgradeStat("dashPower"));u.dashCooldown=dashCooldownDuration();u.dashSmokeTimer=.6}
  u.dashWasDown=!!keys.KeyQ;
  const rocketDown=!!(keys.Rocket1||keys.Digit1||keys.Numpad1||keys["1"]||keys.Space);
  if(rocketDown&&u.rocketFuel>0&&!u.rocketFlying){u.rocketFlying=true;u.falling=true;u.rocketVelocity=Math.max(10,u.rocketVelocity||0)}
@@ -432,11 +440,11 @@ function driveSandbox(dt){
  u.speed=THREE.MathUtils.clamp(u.speed,-12,speedLimit(sandboxTuning?.speed??(carProfile().topSpeed+upgradeStat("engine"))));
  car.position.x+=Math.sin(u.heading)*u.speed*dt;car.position.z+=Math.cos(u.heading)*u.speed*dt;car.rotation.y=u.heading;
  if(u.falling||u.rocketFlying){
-  const gliding=!!keys.KeyE&&u.glideEnergy>0;if(u.parachute){u.parachute.visible=gliding;u.parachute.rotation.z=Math.sin(performance.now()*.0018)*.045;}if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-24*dt);else u.glideEnergy=Math.min(sandboxTuning?.glide??100,(u.glideEnergy??100)+10*dt);
+  const gliding=!!keys.KeyE&&u.glideEnergy>0;if(u.parachute){u.parachute.visible=gliding;u.parachute.rotation.z=Math.sin(performance.now()*.0018)*.045;}if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-glideDrainRate()*dt);else u.glideEnergy=Math.min(sandboxTuning?.glide??glideCapacity(),(u.glideEnergy??glideCapacity())+10*dt);
   const sandboxCeiling=ROCKET_ALTITUDE_LIMIT;
   const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<sandboxCeiling;
   if(u.rocketFlame)u.rocketFlame.visible=thrust;
-  if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-34*dt);u.rocketVelocity=Math.min(30,(u.rocketVelocity||0)+42*dt)}
+  if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-rocketBurnRate()*dt);u.rocketVelocity=Math.min(30,(u.rocketVelocity||0)+42*dt)}
   else {u.rocketVelocity=(u.rocketVelocity||0)-(gliding?1.8:24)*dt;if(gliding)u.rocketVelocity=Math.max(-5.5,u.rocketVelocity)}
   car.position.y+=u.rocketVelocity*dt;
   if(car.position.y>sandboxCeiling){car.position.y=sandboxCeiling;u.rocketVelocity=Math.min(0,u.rocketVelocity);u.rocketFlying=false;}
@@ -524,7 +532,7 @@ function drive(dt){
   const gliding=!!keys.KeyE&&u.glideEnergy>0;
   if(u.parachute){u.parachute.visible=gliding;u.parachute.rotation.z=Math.sin(performance.now()*.0018)*.045;}
   if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-24*dt);
-  else u.glideEnergy=Math.min(100,u.glideEnergy+10*dt);
+  else u.glideEnergy=Math.min(glideCapacity(),u.glideEnergy+10*dt);
   const rocketCeiling=ROCKET_ALTITUDE_LIMIT;
   const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<rocketCeiling;
   if(u.rocketFlame){u.rocketFlame.visible=thrust;if(thrust){const pulse=.88+Math.sin(performance.now()*.035)*.12;u.rocketFlame.scale.set(pulse,.85+Math.sin(performance.now()*.05)*.22,pulse);}}
@@ -550,7 +558,7 @@ function drive(dt){
   if((u.falling||u.rocketFlying)&&car.position.y < ROCKET_DEATH_Y){place(car,-2);u.speed=0;u.falling=false;u.rocketFlying=false;u.rocketVelocity=0;u.rocketFuel=37+upgradeStat("rocket");u.obstacleCooldown=0;lastIndex=0;car.rotation.x=0;updateAbilityBars(u)}
   $("speed").textContent=Math.round(Math.abs(u.speed)*3.6);updateAbilityBars(u);return;
  }
- u.glideEnergy=Math.min(100,(u.glideEnergy??100)+10*dt);
+ u.glideEnergy=Math.min(glideCapacity(),(u.glideEnergy??glideCapacity())+10*dt);
  const onMud=mudPatches.some(p=>car.position.distanceToSquared(p.position)<p.radius*p.radius);
  const coastDrag=Math.sign(u.speed)*Math.min(8,Math.abs(u.speed)*.65);
  u.speed+=((forward?(onMud?13:carProfile().acceleration+upgradeStat("accel")):back?-48:-coastDrag))*dt;
