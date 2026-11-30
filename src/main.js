@@ -403,7 +403,7 @@ function setSandboxTuning(values=SANDBOX_DEFAULTS()){
  for(const [key,inputId] of fields){const input=$(inputId);if(input)input.value=sandboxTuning[key];}
  if(car){const u=car.userData;u.dashMaxCharges=sandboxTuning.dash;u.dashCharges=Math.min(u.dashCharges??sandboxTuning.dash,sandboxTuning.dash);u.rocketFuel=Math.min(u.rocketFuel??sandboxTuning.fuel,sandboxTuning.fuel);u.glideEnergy=Math.min(u.glideEnergy??sandboxTuning.glide,sandboxTuning.glide);updateAbilityBars(u);}
 }
-function readSandboxTuning(){if(!sandboxTuning)return;const fields=[["speed","sbSpeed"],["accel","sbAccel"],["handling","sbHandling"],["dash","sbDash"],["fuel","sbFuel"],["glide","sbGlide"]];const next={...sandboxTuning};for(const [key,id] of fields){const input=$(id);if(input.value.trim()==="")return;const value=Number(input.value);if(!Number.isFinite(value))return;next[key]=Math.min(Number(input.max),Math.max(Number(input.min),value));}setSandboxTuning(next);}
+function readSandboxTuning(){if(!sandboxTuning)return;const fields=[["speed","sbSpeed"],["accel","sbAccel"],["handling","sbHandling"],["dash","sbDash"],["fuel","sbFuel"],["glide","sbGlide"]];const next={...sandboxTuning};for(const [key,id] of fields){const input=$(id);if(input.value.trim()==="")return;const value=Number(input.value);if(!Number.isFinite(value))return;next[key]=value;}setSandboxTuning(next);}
 
 function setup(seedValue,network=false){
  floor.visible=true;
