@@ -499,7 +499,7 @@ function driveSandbox(dt){
   const sandboxCeiling=ROCKET_ALTITUDE_LIMIT;
   const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<sandboxCeiling;
   if(u.rocketFlame)u.rocketFlame.visible=thrust;
-  if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-(sandboxTuning?.rocketBurn??34)*Math.max(.55,(sandboxTuning?.rocketBurn??34)/34)*dt);u.rocketVelocity=Math.min(30,(u.rocketVelocity||0)+(sandboxTuning?.rocketThrust??42)*dt)}
+  if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-(sandboxTuning?.rocketBurn??34)*dt);u.rocketVelocity=Math.min(30,(u.rocketVelocity||0)+(sandboxTuning?.rocketThrust??42)*dt)}
   else {u.rocketVelocity=(u.rocketVelocity||0)-(gliding?(sandboxTuning?.glideGravity??1.8):(sandboxTuning?.gravity??24))*dt;if(gliding)u.rocketVelocity=Math.max(-5.5,u.rocketVelocity)}
   car.position.y+=u.rocketVelocity*dt;
   if(car.position.y>sandboxCeiling){car.position.y=sandboxCeiling;u.rocketVelocity=Math.min(0,u.rocketVelocity);u.rocketFlying=false;}
