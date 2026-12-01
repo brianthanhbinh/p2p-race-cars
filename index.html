@@ -32,12 +32,12 @@
 </section>
 <section id="chatPanel" class="chat-panel" hidden><div id="chatMessages" class="chat-messages"></div><div class="chat-compose"><input id="chatInput" maxlength="180" placeholder="Message the room…"><button id="chatSend">Send</button></div></section><button id="leaveSession" class="leave-session" hidden>Leave session</button><aside id="sandboxPanel" hidden>
  <div class="sandbox-head"><b>TEST ATTRIBUTES</b><button id="sandboxResetStats" type="button">Reset</button></div>
- <label>Top speed <input id="sbSpeed" type="number" step="5"></label>
- <label>Acceleration <input id="sbAccel" type="number" step="5"></label>
- <label>Handling <input id="sbHandling" type="number" step="0.1"></label>
- <label>Dash charges <input id="sbDash" type="number" step="1"></label>
- <label>Rocket fuel <input id="sbFuel" type="number" step="5"></label>
- <label>Glide energy <input id="sbGlide" type="number" step="5"></label>
+ <label>Top speed <input id="sbSpeed" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"></label>
+ <label>Acceleration <input id="sbAccel" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"></label>
+ <label>Handling <input id="sbHandling" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"></label>
+ <label>Dash charges <input id="sbDash" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
+ <label>Rocket fuel <input id="sbFuel" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"></label>
+ <label>Glide energy <input id="sbGlide" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"></label>
  <small>Temporary settings · reset when you leave the test area</small>
 </aside><section id="lobbyPanel" class="lobby-panel" hidden><b id="lobbyStatus">Waiting in lobby</b><p>Drive around the lobby with WASD / arrows, but stay inside the platform. Finished racers can use Next spectator to watch active racers.</p><button id="hostStart" class="primary" hidden>Start race</button><button id="spectateNext">Next spectator</button><div id="lobbyFinal" hidden><h3>LAST RACE RESULTS</h3><ol id="lobbyFinalRows"></ol></div></section><section id="raceBoard" class="race-board" hidden><h3>RACE STANDINGS</h3><ol id="raceBoardRows"></ol></section><section id="result" class="panel" hidden><h2>Race finished!</h2><p id="resultText"></p><div id="finalStandings" class="final-standings" hidden><h3>FINAL LEADERBOARD</h3><ol id="finalBoardRows"></ol></div><button class="primary" id="again">New random track</button></section>
 <script type="module" src="./src/main.js?v=camera-settings-1"></script></body></html>
