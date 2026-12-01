@@ -471,7 +471,7 @@ function driveSandbox(dt){
  if(rocketDown&&u.rocketFuel>0&&!u.rocketFlying){u.rocketFlying=true;u.falling=true;u.rocketVelocity=Math.max(10,u.rocketVelocity||0)}
  u.heading+=steer*(sandboxTuning?.handling??(carProfile().handling+upgradeStat("handling")))*THREE.MathUtils.clamp(Math.abs(u.speed)/18,.12,1)*dt*Math.sign(u.speed||1);
  u.speed+=((forward?(sandboxTuning?.accel??(carProfile().acceleration+upgradeStat("accel"))):back?-48:-Math.sign(u.speed)*Math.min(8,Math.abs(u.speed)*.65))*dt);
- u.speed=THREE.MathUtils.clamp(u.speed,-12,speedLimit(sandboxTuning?.speed??(carProfile().topSpeed+upgradeStat("engine"))));
+ u.speed=Math.max(-12,u.speed); // Sandbox has no forward speed cap.
  car.position.x+=Math.sin(u.heading)*u.speed*dt;car.position.z+=Math.cos(u.heading)*u.speed*dt;applyWind(dt,!!(u.falling||u.rocketFlying));car.rotation.y=u.heading;
  if(u.falling||u.rocketFlying){
   const gliding=!!keys.KeyE&&u.glideEnergy>0;if(u.parachute){u.parachute.visible=gliding;u.parachute.rotation.z=Math.sin(performance.now()*.0018)*.045;}if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-glideDrainRate()*dt);else if(!keys.KeyE)u.glideEnergy=Math.min(sandboxTuning?.glide??glideCapacity(),(u.glideEnergy??glideCapacity())+10*dt);
