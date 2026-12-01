@@ -439,7 +439,7 @@ function resetSandbox(){
  const u=car.userData;u.heading=0;u.speed=0;u.falling=false;u.rocketFlying=false;u.rocketVelocity=0;u.dashWasDown=false;u.dashSmokeTimer=0;
  resetAbilities(car);if(sandboxTuning){car.userData.rocketFuel=sandboxTuning.fuel;car.userData.glideEnergy=sandboxTuning.glide;car.userData.dashMaxCharges=sandboxTuning.dash;car.userData.dashCharges=sandboxTuning.dash;} $("speed").textContent="0";$("lap").textContent="INFINITE TEST AREA";$("result").hidden=true;
 }
-async async function startSandbox(){
+async function startSandbox(){
  // Finish leaving any online session before creating the sandbox car.
  // Otherwise leaveSession() can resume later and remove this newly-created car.
  if(room)await leaveSession();
