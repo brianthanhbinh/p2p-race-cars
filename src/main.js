@@ -650,10 +650,14 @@ function openLocalTabLink(code){
  localChannel.onmessage=({data})=>{
   if(!data||data.from===localTabId)return;
   if(data.kind==="announce"&&mode==="network"&&data.role==="host"){
-   if(hostPeerId===data.from&&car)return
+   if(hostPeerId===data.from&&car)return;
+   const alreadyConnected=!!car;
    hostPeerId=data.from;
-   localChannel.postMessage({kind:"data",from:localTabId,target:data.from,message:{type:"hello",name:car?.userData.name||"Racer",tabId:localTabId}});
-   $("net").textContent="Connecting through same-device tab link…";
+   // Do not let a later host heartbeat replace the connected/racing status.
+   if(!alreadyConnected){
+    localChannel.postMessage({kind:"data",from:localTabId,target:data.from,message:{type:"hello",name:car?.userData.name||"Racer",tabId:localTabId}});
+    $("net").textContent="Connecting through same-device tab link…";
+   }
    if(joinTimer){clearTimeout(joinTimer);joinTimer=null}
    return;
   }
