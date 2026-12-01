@@ -7,7 +7,7 @@ const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,700);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;$("game").appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe4f7ff,0x4e6848,2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-60,90,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.MeshStandardMaterial({color:0x64a96b}));floor.rotation.x=-Math.PI/2;floor.position.y=-1;floor.receiveShadow=true;scene.add(floor);
-const keys={};function showTouchControls(show){const el=$("touchControls");if(el)el.hidden=!show;}function bindTouchControls(){const root=$("touchControls");if(!root)return;root.querySelectorAll("[data-touch-key]").forEach(button=>{const code=button.dataset.touchKey;const down=e=>{e.preventDefault();keys[code]=true;if(code==="Space")keys.Space=true;button.classList.add("pressed");try{button.setPointerCapture(e.pointerId)}catch{}};const up=e=>{e.preventDefault();keys[code]=false;button.classList.remove("pressed")};button.addEventListener("pointerdown",down);["pointerup","pointercancel","lostpointercapture"].forEach(type=>button.addEventListener(type,up));});}bindTouchControls();const isTyping=e=>{const t=e.target;return !!t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable)};window.addEventListener("keydown",e=>{if(isTyping(e))return;keys[e.code]=true;keys[e.key]=true;if(e.code==="Digit1"||e.code==="Numpad1"||e.key==="1"||e.which===49)keys.Rocket1=true;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","Digit1","Numpad1"].includes(e.code)||e.key==="1"||e.which===49)e.preventDefault();if(e.code==="KeyR"&&mode==="solo")startSolo();else if(e.code==="KeyR"&&mode==="sandbox")resetSandbox()});window.addEventListener("keyup",e=>{keys[e.code]=false;keys[e.key]=false;if(e.code==="Digit1"||e.code==="Numpad1"||e.key==="1"||e.which===49)keys.Rocket1=false});window.addEventListener("blur",()=>{for(const k in keys)keys[k]=false});
+const keys={};function showTouchControls(show){const el=$("touchControls");if(el)el.hidden=!show;}function bindTouchControls(){const root=$("touchControls");if(!root)return;root.querySelectorAll("[data-touch-key]").forEach(button=>{const code=button.dataset.touchKey;const down=e=>{e.preventDefault();keys[code]=true;if(code==="Space")keys.Space=true;button.classList.add("pressed");try{button.setPointerCapture(e.pointerId)}catch{}};const up=e=>{e.preventDefault();keys[code]=false;button.classList.remove("pressed")};button.addEventListener("pointerdown",down);["pointerup","pointercancel","lostpointercapture"].forEach(type=>button.addEventListener(type,up));});}bindTouchControls();const isTyping=e=>{const t=e.target;return !!t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable)};window.addEventListener("keydown",e=>{if(isTyping(e))return;keys[e.code]=true;keys[e.key]=true;if(e.code==="Digit1"||e.code==="Numpad1"||e.key==="1"||e.which===49)keys.Rocket1=true;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","Digit1","Numpad1","Tab"].includes(e.code)||e.key==="1"||e.which===49)e.preventDefault();if(e.code==="KeyR"&&mode==="solo")startSolo();else if(e.code==="KeyR"&&mode==="sandbox")resetSandbox()});window.addEventListener("keyup",e=>{keys[e.code]=false;keys[e.key]=false;if(e.code==="Digit1"||e.code==="Numpad1"||e.key==="1"||e.which===49)keys.Rocket1=false});window.addEventListener("blur",()=>{for(const k in keys)keys[k]=false});
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 let points=[],trackGroup=null,car=null,remotes=new Map(),peerToTab=new Map(),seenChats=new Set(),room=null,roomAction=null,localPeerId=null,hostPeerId=null,joinTimer=null,localChannel=null,localHeartbeat=null,localTabId="tab-"+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)),mode="menu",seed=0,lap=0,lastIndex=0,raceClock=0,windClock=0,windHudClock=0,windEnabled=false,multiplayerWindChoice=false,done=false,netClock=0,remoteId=0,multiplayerFinished=false,multiplayerFinal=[],roomPhase="lobby",spectatorIndex=0,multiplayerPrizesPaid=false;
 const N=900,W=30;
@@ -28,22 +28,22 @@ function showMultiplayerResults(rows){multiplayerFinished=true;multiplayerFinal=
 
 const GARAGE_KEY="random-rush-garage-v1";
 const CAR_TIERS=[
- {tier:1,name:"Tier 1",topSpeed:70,acceleration:30,handling:2.55,cost:1,upgrades:{engine:3,accel:3,handling:.18,dash:1,dashCooldown:.2,dashPower:4,glide:12,glideEfficiency:.05,rocketEfficiency:.06,rocket:8,tires:.004,armor:.04}},
- {tier:2,name:"Tier 2",topSpeed:74,acceleration:32,handling:2.38,cost:1.12,upgrades:{engine:3.5,accel:3.5,handling:.17,dash:1,dashCooldown:.2,dashPower:4.5,glide:13,glideEfficiency:.06,rocketEfficiency:.065,rocket:9,tires:.005,armor:.045}},
- {tier:3,name:"Tier 3",topSpeed:79,acceleration:34,handling:2.2,cost:1.25,upgrades:{engine:4,accel:4,handling:.16,dash:1,dashCooldown:.2,dashPower:5,glide:14,glideEfficiency:.07,rocketEfficiency:.07,rocket:10,tires:.006,armor:.05}},
- {tier:4,name:"Tier 4",topSpeed:84,acceleration:36,handling:2.02,cost:1.4,upgrades:{engine:4.5,accel:4.5,handling:.15,dash:1,dashCooldown:.2,dashPower:5.5,glide:15,glideEfficiency:.08,rocketEfficiency:.075,rocket:11,tires:.007,armor:.055}},
- {tier:5,name:"Tier 5",topSpeed:89,acceleration:38,handling:1.86,cost:1.58,upgrades:{engine:5,accel:5,handling:.14,dash:1,dashCooldown:.2,dashPower:6,glide:16,glideEfficiency:.09,rocketEfficiency:.08,rocket:12,tires:.008,armor:.06}},
- {tier:6,name:"Tier 6",topSpeed:95,acceleration:41,handling:1.7,cost:1.8,upgrades:{engine:5.8,accel:5.5,handling:.13,dash:1,dashCooldown:.2,dashPower:6.5,glide:17,glideEfficiency:.10,rocketEfficiency:.085,rocket:14,tires:.009,armor:.065}},
- {tier:7,name:"Tier 7",topSpeed:101,acceleration:44,handling:1.55,cost:2.05,upgrades:{engine:6.5,accel:6,handling:.12,dash:1,dashCooldown:.2,dashPower:7,glide:18,glideEfficiency:.11,rocketEfficiency:.09,rocket:16,tires:.01,armor:.07}},
- {tier:8,name:"Tier 8",topSpeed:106,acceleration:46,handling:1.48,cost:2.2,upgrades:{engine:7,accel:6.5,handling:.115,dash:1,dashCooldown:.2,dashPower:7.5,glide:19,glideEfficiency:.12,rocketEfficiency:.095,rocket:17,tires:.011,armor:.075}},
- {tier:9,name:"Tier 9",topSpeed:111,acceleration:49,handling:1.42,cost:2.35,upgrades:{engine:7.5,accel:7,handling:.11,dash:1,dashCooldown:.2,dashPower:8,glide:20,glideEfficiency:.13,rocketEfficiency:.1,rocket:18,tires:.012,armor:.08}},
- {tier:10,name:"Tier 10",topSpeed:116,acceleration:52,handling:1.36,cost:2.5,upgrades:{engine:8,accel:7.5,handling:.105,dash:1,dashCooldown:.2,dashPower:8.5,glide:21,glideEfficiency:.14,rocketEfficiency:.105,rocket:19,tires:.013,armor:.085}},
- {tier:11,name:"Tier 11",topSpeed:121,acceleration:55,handling:1.3,cost:2.7,upgrades:{engine:8.5,accel:8,handling:.10,dash:1,dashCooldown:.2,dashPower:9,glide:22,glideEfficiency:.15,rocketEfficiency:.11,rocket:20,tires:.014,armor:.09}},
- {tier:12,name:"Tier 12",topSpeed:127,acceleration:58,handling:1.24,cost:2.9,upgrades:{engine:9,accel:8.5,handling:.095,dash:1,dashCooldown:.2,dashPower:9.5,glide:23,glideEfficiency:.16,rocketEfficiency:.115,rocket:22,tires:.015,armor:.095}}
+ {tier:1,name:"Tier 1",topSpeed:70,acceleration:30,handling:2.55,cost:1,upgrades:{engine:3,accel:3,handling:.18,dash:1,dashCooldown:.2,dashPower:4,glide:12,glideEfficiency:.05,rocketEfficiency:.06,rocket:8,tires:.004,armor:.04,brake:8,reverse:1.5}},
+ {tier:2,name:"Tier 2",topSpeed:74,acceleration:32,handling:2.38,cost:1.12,upgrades:{engine:3.5,accel:3.5,handling:.17,dash:1,dashCooldown:.2,dashPower:4.5,glide:13,glideEfficiency:.06,rocketEfficiency:.065,rocket:9,tires:.005,armor:.045,brake:9,reverse:1.7}},
+ {tier:3,name:"Tier 3",topSpeed:79,acceleration:34,handling:2.2,cost:1.25,upgrades:{engine:4,accel:4,handling:.16,dash:1,dashCooldown:.2,dashPower:5,glide:14,glideEfficiency:.07,rocketEfficiency:.07,rocket:10,tires:.006,armor:.05,brake:10,reverse:1.9}},
+ {tier:4,name:"Tier 4",topSpeed:84,acceleration:36,handling:2.02,cost:1.4,upgrades:{engine:4.5,accel:4.5,handling:.15,dash:1,dashCooldown:.2,dashPower:5.5,glide:15,glideEfficiency:.08,rocketEfficiency:.075,rocket:11,tires:.007,armor:.055,brake:11,reverse:2.1}},
+ {tier:5,name:"Tier 5",topSpeed:89,acceleration:38,handling:1.86,cost:1.58,upgrades:{engine:5,accel:5,handling:.14,dash:1,dashCooldown:.2,dashPower:6,glide:16,glideEfficiency:.09,rocketEfficiency:.08,rocket:12,tires:.008,armor:.06,brake:12,reverse:2.3}},
+ {tier:6,name:"Tier 6",topSpeed:95,acceleration:41,handling:1.7,cost:1.8,upgrades:{engine:5.8,accel:5.5,handling:.13,dash:1,dashCooldown:.2,dashPower:6.5,glide:17,glideEfficiency:.10,rocketEfficiency:.085,rocket:14,tires:.009,armor:.065,brake:13,reverse:2.5}},
+ {tier:7,name:"Tier 7",topSpeed:101,acceleration:44,handling:1.55,cost:2.05,upgrades:{engine:6.5,accel:6,handling:.12,dash:1,dashCooldown:.2,dashPower:7,glide:18,glideEfficiency:.11,rocketEfficiency:.09,rocket:16,tires:.01,armor:.07,brake:14,reverse:2.7}},
+ {tier:8,name:"Tier 8",topSpeed:106,acceleration:46,handling:1.48,cost:2.2,upgrades:{engine:7,accel:6.5,handling:.115,dash:1,dashCooldown:.2,dashPower:7.5,glide:19,glideEfficiency:.12,rocketEfficiency:.095,rocket:17,tires:.011,armor:.075,brake:15,reverse:2.9}},
+ {tier:9,name:"Tier 9",topSpeed:111,acceleration:49,handling:1.42,cost:2.35,upgrades:{engine:7.5,accel:7,handling:.11,dash:1,dashCooldown:.2,dashPower:8,glide:20,glideEfficiency:.13,rocketEfficiency:.1,rocket:18,tires:.012,armor:.08,brake:16,reverse:3.1}},
+ {tier:10,name:"Tier 10",topSpeed:116,acceleration:52,handling:1.36,cost:2.5,upgrades:{engine:8,accel:7.5,handling:.105,dash:1,dashCooldown:.2,dashPower:8.5,glide:21,glideEfficiency:.14,rocketEfficiency:.105,rocket:19,tires:.013,armor:.085,brake:17,reverse:3.3}},
+ {tier:11,name:"Tier 11",topSpeed:121,acceleration:55,handling:1.3,cost:2.7,upgrades:{engine:8.5,accel:8,handling:.10,dash:1,dashCooldown:.2,dashPower:9,glide:22,glideEfficiency:.15,rocketEfficiency:.11,rocket:20,tires:.014,armor:.09,brake:18,reverse:3.5}},
+ {tier:12,name:"Tier 12",topSpeed:127,acceleration:58,handling:1.24,cost:2.9,upgrades:{engine:9,accel:8.5,handling:.095,dash:1,dashCooldown:.2,dashPower:9.5,glide:23,glideEfficiency:.16,rocketEfficiency:.115,rocket:22,tires:.015,armor:.095,brake:19,reverse:3.7}}
 ];
 for(let tier=13;tier<=50;tier++){
  const n=tier-12;
- CAR_TIERS.push({tier,name:"Tier "+tier,topSpeed:Math.round(127+n*2.15),acceleration:Math.round(58+n*1.12),handling:Math.max(.52,1.24-n*.018),cost:Number((2.9*Math.pow(1.075,n)).toFixed(3)),upgrades:{engine:Number((9+n*.32).toFixed(2)),accel:Number((8.5+n*.28).toFixed(2)),handling:Math.max(.035,.095-n*.0014),dash:1,dashCooldown:.2,dashPower:9.5+n*.18,glide:23+n*.5,glideEfficiency:.16+n*.002,rocketEfficiency:.115+n*.001,rocket:22+n*1.8,tires:.015+n*.0009,armor:.095+n*.004}});
+ CAR_TIERS.push({tier,name:"Tier "+tier,topSpeed:Math.round(127+n*2.15),acceleration:Math.round(58+n*1.12),handling:Math.max(.52,1.24-n*.018),cost:Number((2.9*Math.pow(1.075,n)).toFixed(3)),upgrades:{engine:Number((9+n*.32).toFixed(2)),accel:Number((8.5+n*.28).toFixed(2)),handling:Math.max(.035,.095-n*.0014),dash:1,dashCooldown:.2,dashPower:9.5+n*.18,glide:23+n*.5,glideEfficiency:.16+n*.002,rocketEfficiency:.115+n*.001,rocket:22+n*1.8,tires:.015+n*.0009,armor:.095+n*.004,brake:19+n*.8,reverse:3.7+n*.16}});
 }const UPGRADE_TYPES=[
  {id:"engine",name:"Engine",desc:"Raises your maximum speed",base:120},
  {id:"accel",name:"Acceleration",desc:"Reach top speed faster",base:100},
@@ -56,7 +56,9 @@ for(let tier=13;tier<=50;tier++){
  {id:"glideEfficiency",name:"Glide Efficiency",desc:"Gliding drains less energy",base:175},
  {id:"dashPower",name:"Dash Power",desc:"Get a stronger speed burst from each dash",base:190},
  {id:"tires",name:"All-terrain Tires",desc:"Less slowdown on muddy patches",base:130},
- {id:"armor",name:"Reinforced Bumper",desc:"Reduce speed lost when hitting obstacles",base:150}
+ {id:"armor",name:"Reinforced Bumper",desc:"Reduce speed lost when hitting obstacles",base:150},
+ {id:"brake",name:"Brake Effectiveness",desc:"Stop faster while holding Tab",base:135},
+ {id:"reverse",name:"Reverse Speed",desc:"Increase maximum speed while reversing",base:125}
 ];
 function emptyUpgradeLevels(){return Object.fromEntries(UPGRADE_TYPES.map(x=>[x.id,0]))}
 function upgradeLimit(tier=garage?.selectedTier||1){return Math.max(3,Math.min(50,Number(tier)||1)+2)}
@@ -143,7 +145,7 @@ function renderGarage(){
  shop.innerHTML=CAR_TIERS.map(profile=>{const owned=garage.ownedTiers.includes(profile.tier),selected=garage.selectedTier===profile.tier,price=CAR_PRICES[profile.tier-1];return '<article class="car-shop-card '+(selected?'selected':'')+'">'+carPreviewSvg(profile.tier)+'<div class="car-shop-head"><b>'+profile.name+' Car</b><span>'+(owned?'OWNED':'LOCKED')+'</span></div><small>Speed '+profile.topSpeed+' · Accel '+profile.acceleration+' · Handling '+profile.handling.toFixed(2)+'</small><button data-car-tier="'+profile.tier+'" '+(selected?'disabled':'')+'>'+(selected?'SELECTED':owned?'SELECT':'BUY · '+price+' COINS')+'</button></article>'}).join("");
  shop.querySelectorAll("[data-car-tier]").forEach(button=>button.addEventListener("click",()=>{const tier=Number(button.dataset.carTier);if(garage.ownedTiers.includes(tier))selectCarTier(tier);else buyCarTier(tier)}));
  list.innerHTML=UPGRADE_TYPES.map(item=>{
-  const level=garage.levels[item.id],limit=upgradeLimit(),max=level>=limit,cost=upgradeCost(item),gain=carProfile().upgrades[item.id]||0,effect=item.id==="dashCooldown"?"−"+gain.toFixed(2)+"s cooldown / level":item.id==="glideEfficiency"||item.id==="rocketEfficiency"?"−"+Math.round(gain*100)+"% drain / level":item.id==="glide"?"+"+gain+" energy / level":item.id==="dashPower"?"+"+gain+" dash speed / level":"+"+gain+" per level";
+  const level=garage.levels[item.id],limit=upgradeLimit(),max=level>=limit,cost=upgradeCost(item),gain=carProfile().upgrades[item.id]||0,effect=item.id==="dashCooldown"?"−"+gain.toFixed(2)+"s cooldown / level":item.id==="glideEfficiency"||item.id==="rocketEfficiency"?"−"+Math.round(gain*100)+"% drain / level":item.id==="glide"?"+"+gain+" energy / level":item.id==="dashPower"?"+"+gain+" dash speed / level":item.id==="brake"?"+"+gain+" braking force / level":item.id==="reverse"?"+"+gain+" reverse speed / level":"+"+gain+" per level";
   return '<div class="upgrade"><div class="upgrade-info"><b>'+item.name+'</b><small>'+item.desc+' · '+effect+'</small><span>LEVEL '+level+' / '+limit+'</span></div><button data-upgrade="'+item.id+'" '+(max||garage.coins<cost?'disabled':'')+'>'+(max?'MAXED':'UPGRADE · '+cost)+'</button></div>';
  }).join("");
  list.querySelectorAll("[data-upgrade]").forEach(button=>button.addEventListener("click",()=>{
@@ -384,7 +386,7 @@ function place(c,lane=0){const p=points[0],t=points[1].clone().sub(p).normalize(
 function lobbyPosition(index=0){const p=points[0],t=points[1].clone().sub(p).setY(0).normalize(),side=new THREE.Vector3(-t.z,0,t.x);return p.clone().addScaledVector(side,75).addScaledVector(t,((index%8)-3.5)*5).setY(p.y+.08)}
 function moveToLobby(c,index=0){const p=lobbyPosition(index);c.position.copy(p);c.rotation.y=Math.atan2(points[1].x-points[0].x,points[1].z-points[0].z);c.userData.heading=c.rotation.y;c.userData.speed=0;c.userData.falling=false;c.userData.rocketFlying=false;c.userData.rocketVelocity=0}
 function clampLobbyPosition(position){const center=lobbyPosition(0);position.x=THREE.MathUtils.clamp(position.x,center.x-42,center.x+42);position.z=THREE.MathUtils.clamp(position.z,center.z-42,center.z+42);position.y=center.y;return position}
-function driveLobby(dt){if(!car)return;const u=car.userData,forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight,steer=(left?1:0)-(right?1:0);u.speed=THREE.MathUtils.clamp((u.speed||0)+((forward?24:back?-32:-(u.speed||0)*2.5))*dt,-10,22);u.heading+=steer*2.8*THREE.MathUtils.clamp(Math.abs(u.speed)/5,.25,1)*dt*Math.sign(u.speed||1);car.position.x+=Math.sin(u.heading)*u.speed*dt;car.position.z+=Math.cos(u.heading)*u.speed*dt;clampLobbyPosition(car.position);car.rotation.y=u.heading;car.position.y=lobbyPosition(0).y;$('speed').textContent=Math.round(Math.abs(u.speed)*3.6)}
+function driveLobby(dt){if(!car)return;const u=car.userData,forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,braking=!!keys.Tab,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight,steer=(left?1:0)-(right?1:0);u.speed=THREE.MathUtils.clamp((u.speed||0)+((forward?24:back?-32:-(u.speed||0)*2.5))*dt,-10,22);u.heading+=steer*2.8*THREE.MathUtils.clamp(Math.abs(u.speed)/5,.25,1)*dt*Math.sign(u.speed||1);car.position.x+=Math.sin(u.heading)*u.speed*dt;car.position.z+=Math.cos(u.heading)*u.speed*dt;clampLobbyPosition(car.position);car.rotation.y=u.heading;car.position.y=lobbyPosition(0).y;$('speed').textContent=Math.round(Math.abs(u.speed)*3.6)}
 function resolveCarCollisions(){if(!["host","solo"].includes(mode))return;const players=[{mesh:car},...Array.from(remotes.values()).filter(r=>mode==="solo"||!r.ai).map(r=>({mesh:r.mesh,remote:r}))];for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){const a=players[i],b=players[j],pa=a.mesh.position,pb=b.mesh.position;if(Math.abs(pa.y-pb.y)>2.5)continue;let dx=pb.x-pa.x,dz=pb.z-pa.z,dist=Math.hypot(dx,dz),min=3.5;if(dist>=min)continue;if(dist<.001){dx=1;dz=0;dist=1}const push=(min-dist)*.52,nx=dx/dist,nz=dz/dist;pa.x-=nx*push;pa.z-=nz*push;pb.x+=nx*push;pb.z+=nz*push;if(a.remote)a.remote.mesh.userData.speed=(a.remote.mesh.userData.speed||0)*.72;else car.userData.speed*=.72;if(b.remote)b.remote.mesh.userData.speed=(b.remote.mesh.userData.speed||0)*.72;else car.userData.speed*=.72}if(mode==="host"){if(roomPhase!=="racing"||car.userData.raceFinished)clampLobbyPosition(car.position);for(const r of remotes.values())if(!r.ai&&(r.waiting||r.finished||roomPhase!=="racing"))clampLobbyPosition(r.mesh.position)}}
 function ensureLobby(){if(lobbyWorld)scene.remove(lobbyWorld);const p=lobbyPosition(0),g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:0x347b88,roughness:.85}),deck=new THREE.Mesh(new THREE.BoxGeometry(90,.8,90),mat);deck.position.set(p.x,p.y-.45,p.z);deck.receiveShadow=true;g.add(deck);const railMat=new THREE.MeshStandardMaterial({color:0xe7f2f4});for(const [x,z,w,d] of [[-45,0,.6,90],[45,0,.6,90],[0,-45,90,.6],[0,45,90,.6]]){const rail=new THREE.Mesh(new THREE.BoxGeometry(w,1.2,d),railMat);rail.position.set(p.x+x,p.y+.2,p.z+z);g.add(rail)}scene.add(g);lobbyWorld=g;return g}
 let lobbyWorld=null;
@@ -470,8 +472,9 @@ function driveSandbox(dt){
  const rocketDown=!!(keys.Rocket1||keys.Digit1||keys.Numpad1||keys["1"]||keys.Space);
  if(rocketDown&&u.rocketFuel>0&&!u.rocketFlying){u.rocketFlying=true;u.falling=true;u.rocketVelocity=Math.max(10,u.rocketVelocity||0)}
  u.heading+=steer*(sandboxTuning?.handling??(carProfile().handling+upgradeStat("handling")))*THREE.MathUtils.clamp(Math.abs(u.speed)/18,.12,1)*dt*Math.sign(u.speed||1);
- u.speed+=((forward?(sandboxTuning?.accel??(carProfile().acceleration+upgradeStat("accel"))):back?-48:-Math.sign(u.speed)*Math.min(8,Math.abs(u.speed)*.65))*dt);
- u.speed=Math.max(-12,u.speed); // Sandbox has no forward speed cap.
+ if(braking)u.speed=Math.sign(u.speed)*Math.max(0,Math.abs(u.speed)-(60+upgradeStat("brake"))*dt);
+ else u.speed+=((forward?(sandboxTuning?.accel??(carProfile().acceleration+upgradeStat("accel"))):back?-48:-Math.sign(u.speed)*Math.min(8,Math.abs(u.speed)*.65))*dt);
+ u.speed=Math.max(-12-upgradeStat("reverse"),u.speed); // Sandbox has no forward speed cap.
  car.position.x+=Math.sin(u.heading)*u.speed*dt;car.position.z+=Math.cos(u.heading)*u.speed*dt;applyWind(dt,!!(u.falling||u.rocketFlying));car.rotation.y=u.heading;
  if(u.falling||u.rocketFlying){
   const gliding=!!keys.KeyE&&u.glideEnergy>0;if(u.parachute){u.parachute.visible=gliding;u.parachute.rotation.z=Math.sin(performance.now()*.0018)*.045;}if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-glideDrainRate()*dt);else if(!keys.KeyE)u.glideEnergy=Math.min(sandboxTuning?.glide??glideCapacity(),(u.glideEnergy??glideCapacity())+10*dt);
@@ -538,7 +541,7 @@ function drive(dt){
  if(!car||!["solo","network","host"].includes(mode))return;
  if(mode!=="solo"&&(roomPhase!=="racing"||car.userData.raceFinished)){driveLobby(dt);return;}
  if(mode!=="solo"&&car.userData.raceFinished)return;
- const u=car.userData,forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight;
+ const u=car.userData,forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,braking=!!keys.Tab,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight;
  const n=nearest(car.position),manualSteer=(left?1:0)-(right?1:0),steer=manualSteer|| (autoSteering?autoSteerValue(car.position,u.heading):0);
  u.obstacleCooldown=Math.max(0,(u.obstacleCooldown||0)-dt);
  u.padCooldown=Math.max(0,(u.padCooldown||0)-dt);
@@ -557,8 +560,9 @@ function drive(dt){
  if(u.falling||u.rocketFlying){
   // Preserve air momentum and give the player real steering/throttle control.
   u.heading+=steer*3.4*dt*Math.sign(u.speed||1);
-  u.speed+=((forward?18:0)-(back?24:0))*dt;
-  u.speed=THREE.MathUtils.clamp(u.speed,-18,speedLimit(carProfile().topSpeed+upgradeStat("engine")));
+  if(braking)u.speed=Math.sign(u.speed)*Math.max(0,Math.abs(u.speed)-(60+upgradeStat("brake"))*dt);
+  else u.speed+=((forward?18:0)-(back?24:0))*dt;
+  u.speed=THREE.MathUtils.clamp(u.speed,-18-upgradeStat("reverse"),speedLimit(carProfile().topSpeed+upgradeStat("engine")));
   u.speed*=Math.pow(.9995,dt*60);
   car.position.x+=Math.sin(u.heading)*u.speed*dt;
   car.position.z+=Math.cos(u.heading)*u.speed*dt;
@@ -596,8 +600,9 @@ function drive(dt){
  u.glideEnergy=Math.min(glideCapacity(),(u.glideEnergy??glideCapacity())+10*dt);
  const onMud=mudPatches.some(p=>car.position.distanceToSquared(p.position)<p.radius*p.radius);
  const coastDrag=Math.sign(u.speed)*Math.min(8,Math.abs(u.speed)*.65);
- u.speed+=((forward?(onMud?13:carProfile().acceleration+upgradeStat("accel")):back?-48:-coastDrag))*dt;
- u.speed=THREE.MathUtils.clamp(u.speed,-12,Math.min(onMud?25:Infinity,speedLimit(carProfile().topSpeed+upgradeStat("engine"))));
+ if(braking)u.speed=Math.sign(u.speed)*Math.max(0,Math.abs(u.speed)-(60+upgradeStat("brake"))*dt);
+ else u.speed+=((forward?(onMud?13:carProfile().acceleration+upgradeStat("accel")):back?-48:-coastDrag))*dt;
+ u.speed=THREE.MathUtils.clamp(u.speed,-12-upgradeStat("reverse"),Math.min(onMud?25:Infinity,speedLimit(carProfile().topSpeed+upgradeStat("engine"))));
  u.heading+=steer*(carProfile().handling+upgradeStat("handling"))*THREE.MathUtils.clamp(Math.abs(u.speed)/18,.12,1)*dt*Math.sign(u.speed||1);
  car.position.x+=Math.sin(u.heading)*u.speed*dt;
  car.position.z+=Math.cos(u.heading)*u.speed*dt;
