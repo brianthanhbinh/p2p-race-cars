@@ -464,7 +464,7 @@ function autoSteerValue(position,heading){
 }
 function driveSandbox(dt){
  if(!car)return;
- const u=car.userData,forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight,steer=(left?1:0)-(right?1:0);
+ const u=car.userData,forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,braking=!!keys.Tab,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight,steer=(left?1:0)-(right?1:0);
  u.dashMaxCharges=sandboxTuning?.dash??(1+upgradeStat("dash"));u.dashCharges=THREE.MathUtils.clamp(u.dashCharges??u.dashMaxCharges,0,u.dashMaxCharges);
  if(u.dashCharges<u.dashMaxCharges){u.dashCooldown=Math.max(0,(u.dashCooldown||0)-dt);if(u.dashCooldown<=0){u.dashCharges++;if(u.dashCharges<u.dashMaxCharges)u.dashCooldown=dashCooldownDuration()}}
  if(keys.KeyQ&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed=Math.min(speedLimit(sandboxTuning?.speed??(carProfile().topSpeed+upgradeStat("engine")))+10,u.speed+34+upgradeStat("dashPower"));u.dashCooldown=dashCooldownDuration();u.dashSmokeTimer=.6}
