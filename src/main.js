@@ -452,11 +452,13 @@ function startSandbox(){
  setSandboxTuning();resetSandbox();$("sandboxPanel").hidden=false;$("menu").hidden=true;$("result").hidden=true;$("lobbyPanel").hidden=true;$("chatPanel").hidden=true;$("leaveSession").hidden=false;$("raceBoard").hidden=true;$("roomCode").hidden=true;$("net").textContent="Sandbox · Offline";
 }
 function autoSteerValue(position,heading){
-  const current=nearest(position),target=points[Math.min(N-1,current.index+6)];
+  // Deliberately weak assistance: it nudges the car toward the track,
+  // but reacts slowly and cannot replace proper manual steering.
+  const current=nearest(position),target=points[Math.min(N-1,current.index+12)];
   if(!target)return 0;
   const desired=Math.atan2(target.x-position.x,target.z-position.z);
   const diff=Math.atan2(Math.sin(desired-heading),Math.cos(desired-heading));
-  return THREE.MathUtils.clamp(diff*1.65,-1,1);
+  return THREE.MathUtils.clamp(diff*.16,-.18,.18);
 }
 function driveSandbox(dt){
  if(!car)return;
