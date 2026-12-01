@@ -443,7 +443,7 @@ function setSandboxTuning(values=SANDBOX_DEFAULTS()){
  for(const [key,inputId] of fields){const input=$(inputId);if(input)input.value=sandboxTuning[key];}
  if(car){const u=car.userData;u.dashMaxCharges=sandboxTuning.dash;u.dashCharges=Math.min(u.dashCharges??sandboxTuning.dash,sandboxTuning.dash);u.rocketFuel=Math.min(u.rocketFuel??sandboxTuning.fuel,sandboxTuning.fuel);u.glideEnergy=Math.min(u.glideEnergy??sandboxTuning.glide,sandboxTuning.glide);updateAbilityBars(u);}
 }
-function readSandboxTuning(changedId){if(!sandboxTuning)return;const fields=[["speed","sbSpeed"],["accel","sbAccel"],["handling","sbHandling"],["dash","sbDash"],["fuel","sbFuel"],["glide","sbGlide"]];const field=fields.find(([,id])=>id===changedId);if(!field)return;const [key,id]=field,input=$(id),raw=input.value.trim();if(!/^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[+-]?\\d+)?$/i.test(raw))return;let value=Number(raw);if(!Number.isFinite(value))value=raw.startsWith("-")?-1e6:1e6;value=THREE.MathUtils.clamp(value,0,1e6);sandboxTuning={...sandboxTuning,[key]:value};if(car){const u=car.userData;if(key==="dash"){u.dashMaxCharges=value;u.dashCharges=Math.min(u.dashCharges??value,value);}if(key==="fuel")u.rocketFuel=Math.min(u.rocketFuel??value,value);if(key==="glide")u.glideEnergy=Math.min(u.glideEnergy??value,value);updateAbilityBars(u);}}
+function readSandboxTuning(changedId){if(!sandboxTuning)return;const fields=[["speed","sbSpeed"],["accel","sbAccel"],["handling","sbHandling"],["dash","sbDash"],["fuel","sbFuel"],["glide","sbGlide"]];const field=fields.find(([,id])=>id===changedId);if(!field)return;const [key,id]=field,input=$(id),raw=input.value.trim();if(!/^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[+-]?\\d+)?$/i.test(raw))return;let value=Number(raw);if(!Number.isFinite(value))value=raw.startsWith("-")?-Number.MAX_VALUE:Number.MAX_VALUE;value=Math.max(0,value);sandboxTuning={...sandboxTuning,[key]:value};if(car){const u=car.userData;if(key==="dash"){u.dashMaxCharges=value;u.dashCharges=Math.min(u.dashCharges??value,value);}if(key==="fuel")u.rocketFuel=Math.min(u.rocketFuel??value,value);if(key==="glide")u.glideEnergy=Math.min(u.glideEnergy??value,value);updateAbilityBars(u);}}
 
 function setup(seedValue,network=false){
  floor.visible=true;
@@ -485,7 +485,7 @@ function driveSandbox(dt){
  const u=car.userData,forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,braking=!!keys.Tab,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight,steer=(left?1:0)-(right?1:0);
  u.dashMaxCharges=sandboxTuning?.dash??(1+upgradeStat("dash"));u.dashCharges=THREE.MathUtils.clamp(u.dashCharges??u.dashMaxCharges,0,u.dashMaxCharges);
  if(u.dashCharges<u.dashMaxCharges){u.dashCooldown=Math.max(0,(u.dashCooldown||0)-dt);if(u.dashCooldown<=0){u.dashCharges++;if(u.dashCharges<u.dashMaxCharges)u.dashCooldown=dashCooldownDuration()}}
- if(keys.KeyQ&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed=Math.min(speedLimit(sandboxTuning?.speed??(carProfile().topSpeed+upgradeStat("engine")))+10,u.speed+34+upgradeStat("dashPower"));u.dashCooldown=dashCooldownDuration();u.dashSmokeTimer=.6}
+ if(keys.KeyQ&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed+=34+upgradeStat("dashPower");u.dashCooldown=dashCooldownDuration();u.dashSmokeTimer=.6}
  u.dashWasDown=!!keys.KeyQ;
  const rocketDown=!!(keys.Rocket1||keys.Digit1||keys.Numpad1||keys["1"]||keys.Space);
  if(rocketDown&&u.rocketFuel>0&&!u.rocketFlying){u.rocketFlying=true;u.falling=true;u.rocketVelocity=Math.max(10,u.rocketVelocity||0)}
