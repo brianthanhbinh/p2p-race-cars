@@ -13,6 +13,8 @@ const server=http.createServer((req,res)=>{
 });
 let browser,hostPage,joinPage;
 const diagnostics=[];
+// Public Nostr/Trystero relays are third-party and flaky (504s, handshake failures). Their connection errors are not game bugs.
+const isRelayNoise=t=>/WebSocket connection to .wss?:\/\/.+. failed/i.test(t)||/Failed to load resource.*(502|503|504)/i.test(t);
 try{
  await new Promise(resolve=>server.listen(4173,"127.0.0.1",resolve));
  browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
@@ -24,8 +26,8 @@ try{
  hostPage=host;joinPage=join;
  for(const [label,page] of [["host",host],["join",join]]){
   page.on("pageerror",e=>diagnostics.push(label+" pageerror: "+e.message));
-  page.on("console",m=>{if(m.type()==="error")diagnostics.push(label+" console: "+m.text())});
-  page.on("requestfailed",r=>diagnostics.push(label+" request failed: "+r.url()+" · "+(r.failure()?.errorText||"unknown")));
+  page.on("console",m=>{if(m.type()==="error"&&!isRelayNoise(m.text()))diagnostics.push(label+" console: "+m.text())});
+  page.on("requestfailed",r=>{if(!/^wss?:/i.test(r.url()))diagnostics.push(label+" request failed: "+r.url()+" · "+(r.failure()?.errorText||"unknown"))});
   await page.goto("http://127.0.0.1:4173",{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>typeof document.querySelector("#host")?.onclick==="function",{},{timeout:30000});
  }
