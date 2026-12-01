@@ -427,7 +427,7 @@ function setSandboxTuning(values=SANDBOX_DEFAULTS()){
  for(const [key,inputId] of fields){const input=$(inputId);if(input)input.value=sandboxTuning[key];}
  if(car){const u=car.userData;u.dashMaxCharges=sandboxTuning.dash;u.dashCharges=Math.min(u.dashCharges??sandboxTuning.dash,sandboxTuning.dash);u.rocketFuel=Math.min(u.rocketFuel??sandboxTuning.fuel,sandboxTuning.fuel);u.glideEnergy=Math.min(u.glideEnergy??sandboxTuning.glide,sandboxTuning.glide);updateAbilityBars(u);}
 }
-function readSandboxTuning(){if(!sandboxTuning)return;const fields=[["speed","sbSpeed"],["accel","sbAccel"],["handling","sbHandling"],["dash","sbDash"],["fuel","sbFuel"],["glide","sbGlide"]];const next={...sandboxTuning};for(const [key,id] of fields){const input=$(id);if(input.value.trim()==="")return;const value=Number(input.value);if(!Number.isFinite(value))return;next[key]=value;}setSandboxTuning(next);}
+function readSandboxTuning(changedId){if(!sandboxTuning)return;const fields=[["speed","sbSpeed"],["accel","sbAccel"],["handling","sbHandling"],["dash","sbDash"],["fuel","sbFuel"],["glide","sbGlide"]];const field=fields.find(([,id])=>id===changedId);if(!field)return;const [key,id]=field,input=$(id),raw=input.value.trim();if(!/^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[+-]?\\d+)?$/i.test(raw))return;let value=Number(raw);if(!Number.isFinite(value))value=raw.startsWith("-")?-1e6:1e6;value=THREE.MathUtils.clamp(value,0,1e6);sandboxTuning={...sandboxTuning,[key]:value};if(car){const u=car.userData;if(key==="dash"){u.dashMaxCharges=value;u.dashCharges=Math.min(u.dashCharges??value,value);}if(key==="fuel")u.rocketFuel=Math.min(u.rocketFuel??value,value);if(key==="glide")u.glideEnergy=Math.min(u.glideEnergy??value,value);updateAbilityBars(u);}}
 
 function setup(seedValue,network=false){
  floor.visible=true;
@@ -833,7 +833,7 @@ async function joinGame(){
  },45000);
 }
 function setMenuTab(tab){
- ["sbSpeed","sbAccel","sbHandling","sbDash","sbFuel","sbGlide"].forEach(id=>$(id).addEventListener("change",readSandboxTuning));
+ ["sbSpeed","sbAccel","sbHandling","sbDash","sbFuel","sbGlide"].forEach(id=>$(id).addEventListener("input",()=>readSandboxTuning(id)));
 $("sandboxResetStats").onclick=()=>setSandboxTuning(SANDBOX_DEFAULTS());
 document.querySelectorAll("[data-menu-tab]").forEach(button=>button.classList.toggle("active",button.dataset.menuTab===tab));
  document.querySelectorAll(".menu-tab-content").forEach(panel=>{const active=panel.id==="menuTab"+tab[0].toUpperCase()+tab.slice(1);panel.hidden=!active;panel.classList.toggle("active",active)});
