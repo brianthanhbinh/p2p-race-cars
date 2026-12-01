@@ -436,14 +436,14 @@ function applyWind(dt,airborne=false){
  u.speed+=headwind*w.speed*(airborne?.006:.002)*dt;
 }
 
-const SANDBOX_DEFAULTS=()=>({speed:carProfile().topSpeed+upgradeStat("engine"),accel:carProfile().acceleration+upgradeStat("accel"),handling:carProfile().handling+upgradeStat("handling"),dash:1+upgradeStat("dash"),fuel:37+upgradeStat("rocket"),glide:glideCapacity()});
+const SANDBOX_DEFAULTS=()=>({speed:carProfile().topSpeed+upgradeStat("engine"),accel:carProfile().acceleration+upgradeStat("accel"),handling:carProfile().handling+upgradeStat("handling"),dash:1+upgradeStat("dash"),fuel:37+upgradeStat("rocket"),glide:glideCapacity(),reverse:12,brake:60,dashPower:34,rocketThrust:42,gravity:24,glideGravity:1.8,rocketBurn:34});
 function setSandboxTuning(values=SANDBOX_DEFAULTS()){
  sandboxTuning={...values};
- const fields=[["speed","sbSpeed"],["accel","sbAccel"],["handling","sbHandling"],["dash","sbDash"],["fuel","sbFuel"],["glide","sbGlide"]];
+ const fields=[["speed","sbSpeed"],["accel","sbAccel"],["handling","sbHandling"],["dash","sbDash"],["fuel","sbFuel"],["glide","sbGlide"],["reverse","sbReverse"],["brake","sbBrake"],["dashPower","sbDashPower"],["rocketThrust","sbRocketThrust"],["gravity","sbGravity"],["glideGravity","sbGlideGravity"],["rocketBurn","sbRocketBurn"]];
  for(const [key,inputId] of fields){const input=$(inputId);if(input)input.value=sandboxTuning[key];}
  if(car){const u=car.userData;u.dashMaxCharges=sandboxTuning.dash;u.dashCharges=Math.min(u.dashCharges??sandboxTuning.dash,sandboxTuning.dash);u.rocketFuel=Math.min(u.rocketFuel??sandboxTuning.fuel,sandboxTuning.fuel);u.glideEnergy=Math.min(u.glideEnergy??sandboxTuning.glide,sandboxTuning.glide);updateAbilityBars(u);}
 }
-function readSandboxTuning(changedId){if(!sandboxTuning)return;const fields=[["speed","sbSpeed"],["accel","sbAccel"],["handling","sbHandling"],["dash","sbDash"],["fuel","sbFuel"],["glide","sbGlide"]];const field=fields.find(([,id])=>id===changedId);if(!field)return;const [key,id]=field,input=$(id),raw=input.value.trim();if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw))return;let value=Number(raw);if(!Number.isFinite(value))value=raw.startsWith("-")?-Number.MAX_VALUE:Number.MAX_VALUE;value=Math.max(0,value);sandboxTuning={...sandboxTuning,[key]:value};if(car){const u=car.userData;if(key==="dash"){u.dashMaxCharges=value;u.dashCharges=Math.min(u.dashCharges??value,value);}if(key==="fuel")u.rocketFuel=Math.min(u.rocketFuel??value,value);if(key==="glide")u.glideEnergy=Math.min(u.glideEnergy??value,value);updateAbilityBars(u);}}
+function readSandboxTuning(changedId){if(!sandboxTuning)return;const fields=[["speed","sbSpeed"],["accel","sbAccel"],["handling","sbHandling"],["dash","sbDash"],["fuel","sbFuel"],["glide","sbGlide"],["reverse","sbReverse"],["brake","sbBrake"],["dashPower","sbDashPower"],["rocketThrust","sbRocketThrust"],["gravity","sbGravity"],["glideGravity","sbGlideGravity"],["rocketBurn","sbRocketBurn"]];const field=fields.find(([,id])=>id===changedId);if(!field)return;const [key,id]=field,input=$(id),raw=input.value.trim();if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw))return;let value=Number(raw);if(!Number.isFinite(value))value=raw.startsWith("-")?-Number.MAX_VALUE:Number.MAX_VALUE;value=Math.max(0,value);sandboxTuning={...sandboxTuning,[key]:value};if(car){const u=car.userData;if(key==="dash"){u.dashMaxCharges=value;u.dashCharges=Math.min(u.dashCharges??value,value);}if(key==="fuel")u.rocketFuel=Math.min(u.rocketFuel??value,value);if(key==="glide")u.glideEnergy=Math.min(u.glideEnergy??value,value);updateAbilityBars(u);}}
 
 function setup(seedValue,network=false){
  floor.visible=true;
@@ -485,22 +485,22 @@ function driveSandbox(dt){
  const u=car.userData,forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,braking=!!keys.Tab,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight,steer=(left?1:0)-(right?1:0);
  u.dashMaxCharges=sandboxTuning?.dash??(1+upgradeStat("dash"));u.dashCharges=THREE.MathUtils.clamp(u.dashCharges??u.dashMaxCharges,0,u.dashMaxCharges);
  if(u.dashCharges<u.dashMaxCharges){u.dashCooldown=Math.max(0,(u.dashCooldown||0)-dt);if(u.dashCooldown<=0){u.dashCharges++;if(u.dashCharges<u.dashMaxCharges)u.dashCooldown=dashCooldownDuration()}}
- if(keys.KeyQ&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed+=34+upgradeStat("dashPower");u.dashCooldown=dashCooldownDuration();u.dashSmokeTimer=.6}
+ if(keys.KeyQ&&!u.dashWasDown&&u.dashCharges>0){u.dashCharges--;u.speed+=(sandboxTuning?.dashPower??34);u.dashCooldown=dashCooldownDuration();u.dashSmokeTimer=.6}
  u.dashWasDown=!!keys.KeyQ;
  const rocketDown=!!(keys.Rocket1||keys.Digit1||keys.Numpad1||keys["1"]||keys.Space);
  if(rocketDown&&u.rocketFuel>0&&!u.rocketFlying){u.rocketFlying=true;u.falling=true;u.rocketVelocity=Math.max(10,u.rocketVelocity||0)}
  u.heading+=steer*(sandboxTuning?.handling??(carProfile().handling+upgradeStat("handling")))*THREE.MathUtils.clamp(Math.abs(u.speed)/18,.12,1)*dt*Math.sign(u.speed||1);
- if(braking)u.speed=Math.sign(u.speed)*Math.max(0,Math.abs(u.speed)-(60+upgradeStat("brake"))*dt);
- else u.speed+=((forward?(sandboxTuning?.accel??(carProfile().acceleration+upgradeStat("accel"))):back?-48:-Math.sign(u.speed)*Math.min(8,Math.abs(u.speed)*.65))*dt);
- u.speed=Math.max(-12-upgradeStat("reverse"),u.speed); // Sandbox has no forward speed cap.
+ if(braking)u.speed=Math.sign(u.speed)*Math.max(0,Math.abs(u.speed)-(sandboxTuning?.brake??60)*dt);
+ else u.speed+=((forward?(sandboxTuning?.accel??(carProfile().acceleration+upgradeStat("accel"))):back?-(sandboxTuning?.reverse??12)*4:-Math.sign(u.speed)*Math.min(8,Math.abs(u.speed)*.65))*dt);
+ u.speed=Math.max(-(sandboxTuning?.reverse??12),u.speed); // Sandbox has no forward speed cap.
  car.position.x+=Math.sin(u.heading)*u.speed*dt;car.position.z+=Math.cos(u.heading)*u.speed*dt;applyWind(dt,!!(u.falling||u.rocketFlying));car.rotation.y=u.heading;
  if(u.falling||u.rocketFlying){
   const gliding=!!keys.KeyE&&u.glideEnergy>0;if(u.parachute){u.parachute.visible=gliding;u.parachute.rotation.z=Math.sin(performance.now()*.0018)*.045;}if(gliding)u.glideEnergy=Math.max(0,u.glideEnergy-glideDrainRate()*dt);else if(!keys.KeyE)u.glideEnergy=Math.min(sandboxTuning?.glide??glideCapacity(),(u.glideEnergy??glideCapacity())+10*dt);
   const sandboxCeiling=ROCKET_ALTITUDE_LIMIT;
   const thrust=rocketDown&&u.rocketFuel>0&&car.position.y<sandboxCeiling;
   if(u.rocketFlame)u.rocketFlame.visible=thrust;
-  if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-rocketBurnRate()*dt);u.rocketVelocity=Math.min(30,(u.rocketVelocity||0)+42*dt)}
-  else {u.rocketVelocity=(u.rocketVelocity||0)-(gliding?1.8:24)*dt;if(gliding)u.rocketVelocity=Math.max(-5.5,u.rocketVelocity)}
+  if(thrust){u.rocketFuel=Math.max(0,u.rocketFuel-(sandboxTuning?.rocketBurn??34)*Math.max(.55,(sandboxTuning?.rocketBurn??34)/34)*dt);u.rocketVelocity=Math.min(30,(u.rocketVelocity||0)+(sandboxTuning?.rocketThrust??42)*dt)}
+  else {u.rocketVelocity=(u.rocketVelocity||0)-(gliding?(sandboxTuning?.glideGravity??1.8):(sandboxTuning?.gravity??24))*dt;if(gliding)u.rocketVelocity=Math.max(-5.5,u.rocketVelocity)}
   car.position.y+=u.rocketVelocity*dt;
   if(car.position.y>sandboxCeiling){car.position.y=sandboxCeiling;u.rocketVelocity=Math.min(0,u.rocketVelocity);u.rocketFlying=false;}
   if(car.position.y<=0){car.position.y=0;u.rocketVelocity=0;u.falling=false;u.rocketFlying=false;u.rocketFuel=sandboxTuning?.fuel??(37+upgradeStat("rocket"));if(u.rocketFlame)u.rocketFlame.visible=false}
@@ -857,7 +857,7 @@ async function joinGame(){
  },45000);
 }
 function setMenuTab(tab){
- ["sbSpeed","sbAccel","sbHandling","sbDash","sbFuel","sbGlide"].forEach(id=>$(id).addEventListener("input",()=>readSandboxTuning(id)));
+ ["sbSpeed","sbAccel","sbHandling","sbDash","sbFuel","sbGlide","sbReverse","sbBrake","sbDashPower","sbRocketThrust","sbGravity","sbGlideGravity","sbRocketBurn"].forEach(id=>$(id).addEventListener("input",()=>readSandboxTuning(id)));
 $("sandboxResetStats").onclick=()=>setSandboxTuning(SANDBOX_DEFAULTS());
 document.querySelectorAll("[data-menu-tab]").forEach(button=>button.classList.toggle("active",button.dataset.menuTab===tab));
  document.querySelectorAll(".menu-tab-content").forEach(panel=>{const active=panel.id==="menuTab"+tab[0].toUpperCase()+tab.slice(1);panel.hidden=!active;panel.classList.toggle("active",active)});
